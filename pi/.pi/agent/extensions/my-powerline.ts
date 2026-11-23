@@ -21,8 +21,12 @@ const icon = process.env.POWERLINE_NERD_FONTS === "0"
 // a single dim glyph (or nothing) is enough once scrolling hides the composer.
 const SCROLL_HINT = process.env.POWERLINE_SCROLL_HINT ?? "off"; // off | glyph | full
 const HIDE_EDITOR_ON_SCROLL = process.env.POWERLINE_HIDE_EDITOR !== "0";
-// Fullscreen: shift+up/down (and alt+k/alt+j) walk the transcript this many
+// Fullscreen: shift+up/down (and ctrl+p/ctrl+n) walk the transcript this many
 // lines per press (ctrl+up/down jump to the ends, bound in keybindings.json).
+// ctrl+p/ctrl+n replaced alt+k/alt+j because alt is taken by tmux/nvim pane
+// movement (M-hjkl). In fullscreen the editor sees ctrl+p before the
+// historyPrevious binding, so prompt history there falls back to up/down;
+// regular (non-alt-screen) mode still gets the binding unchanged.
 const SCROLL_LINES = 2;
 // Output-speed readout (see speedReading). Segments give way in this order on a
 // narrow terminal; the context segment is never dropped.
@@ -467,19 +471,21 @@ export default function (pi: ExtensionAPI) {
         }
 
         /**
-         * Fullscreen only: shift+up/down and alt+k/alt+j step the transcript a
-         * few lines at a time. They are deliberately unbound in keybindings.json
-         * so the key reaches the editor; the alt-screen actions can only move
-         * one line.
+         * Fullscreen only: shift+up/down and ctrl+p/ctrl+n step the transcript a
+         * few lines at a time. The keys are deliberately not bound to an
+         * alt-screen action in keybindings.json, so they reach the editor; the
+         * built-in alt-screen actions can only move one line. ctrl+p is
+         * otherwise `tui.editor.historyPrevious`, which this shadows only while
+         * fullscreen is active.
          */
         private scrollViewByKey(data: string): boolean {
           const alt = tui as AltScreenChrome;
           if (!isAltScreen(tui) || !alt.scrollBy || isKeyRelease(data)) return false;
           for (const [key, lines] of [
             ["shift+up", -SCROLL_LINES],
-            ["alt+k", -SCROLL_LINES],
+            ["ctrl+p", -SCROLL_LINES],
             ["shift+down", SCROLL_LINES],
-            ["alt+j", SCROLL_LINES],
+            ["ctrl+n", SCROLL_LINES],
           ] as const) {
             if (matchesKey(data, key)) {
               alt.scrollBy(lines);
