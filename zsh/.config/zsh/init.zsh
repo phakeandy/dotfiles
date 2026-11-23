@@ -19,6 +19,7 @@ bindkey "${terminfo[kcud1]}" history-beginning-search-forward    # DONW
 HISTFILE=~/.zsh_history  # zsh has no built-in default value for HISTFILE, so we set explicitly.
 HISTSIZE=50000  # the maximum number of history entries loaded into the shell's active memory during a session
 SAVEHIST=50000  # the maximum number of lines written to history file (here is ~/.zsh_history)
+setopt share_history   # for tmux mutible panel
 setopt histignoredups  # Remove duplicate history entries
 
 stty -ixon  # Disable Ctrl-S

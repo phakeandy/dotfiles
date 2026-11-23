@@ -9,16 +9,16 @@ noremap <leader><tab> gt
 nnoremap <c-w>" <c-w>s
 nnoremap <c-w>% <c-w>v
 
-augroup EscInTerm
-  autocmd TermOpen * tnoremap <buffer> <Esc><Esc> <c-\><c-n>
+"augroup EscInTerm
+"  autocmd TermOpen * tnoremap <buffer> <Esc><Esc> <c-\><c-n>
   "autocmd FileType fzf tunmap <buffer> <Esc>
-augroup END
+"augroup END
 
 " 保证 vim 和 neovim 的终端行为一致
-augroup KeepFinishedTerminal
- autocmd!
- autocmd TermClose * stopinsert
-augroup END
+"augroup KeepFinishedTerminal
+" autocmd!
+" autocmd TermClose * stopinsert
+"augroup END
 
 command! DiffOrig vert new | set bt=nofile | r ++edit # | 0d_ | diffthis | wincmd p | diffthis
 
@@ -57,12 +57,17 @@ EOF
 set ignorecase
 set foldmethod=indent foldlevel=99
 set cursorline
-" Keep a blinking block cursor in every Neovim mode.
-"set guicursor=a:block-blinkwait500-blinkon500-blinkoff500
+
 " 原生 vim 手感：底下那一行就是命令行区。normal 下空白，insert 显示 -- INSERT --
 set cmdheight=1 laststatus=1
 set showmode showcmd ruler
-set statusline=
+set winbar=\ %f\ %h%w%m%r
+
+"set cmdheight=0 laststatus=2
+"set laststatus=2
+"set statusline=\ %f\ %h%w%m%r
+"hi StatusLine ctermbg=NONE guibg=NONE
+
 "set wrap
 set exrc
 set splitright splitbelow
@@ -72,9 +77,17 @@ set listchars=tab:\»\ ,trail:·,nbsp:␣,precedes:<,extends:>
 set completeopt=longest,menuone,popup pumheight=6
 set mousescroll=ver:1 " For Ghosstty's bug: https://github.com/ghostty-org/ghostty/discussions/3955?utm_source=chatgpt.com
 set smoothscroll " smooth scroll while wrapped long lines
-" No :colorscheme here: this file runs before lua require('config.lazy') at
-" the bottom loads the plugins, so catppuccin is not on 'runtimepath' yet.
-" lua/plugins/colorscheme.lua applies the flavour from ~/.config/theme/flavour.
+
+" navigation 不切断当前 undo/change
+inoremap <Left>  <C-G>U<Left>
+inoremap <Right> <C-G>U<Right>
+inoremap <Up>    <C-G>U<Up>
+inoremap <Down>  <C-G>U<Down>
+
+" Select mode: -- (insert) SELECT --
+set keymodel+=startsel
+set selectmode+=key
+
 
 lua << EOF
 vim.diagnostic.config({
@@ -133,28 +146,9 @@ nnoremap <C-s> <cmd>write<cr>
 nnoremap <leader>w <cmd>write<cr>
 inoremap <C-s> <cmd>write<cr>
 nnoremap <leader>q <cmd>quit<cr>
+nnoremap <leader>d <cmd>bd<cr>
 nnoremap <leader>wq <cmd>wq<cr>
-lua << EOF
-vim.keymap.set('n', '<leader>d', function()
-  -- Diff buffers retain their original filetype; check the current tabpage.
-  local diffview = package.loaded['diffview.lib']
-  if diffview and diffview.get_current_view() then
-    vim.cmd('DiffviewClose')
-    return
-  end
-
-  -- 删掉当前 buffer 之后就没有别的 listing buffer 了：直接退掉整个 Neovim，
-  -- 而不是留一个空窗口。'confirm' 已开着，未保存时还是原生那套 yes/no/cancel。
-  local cur = vim.api.nvim_get_current_buf()
-  local rest = 0
-  for _, buf in ipairs(vim.api.nvim_list_bufs()) do
-    if buf ~= cur and vim.bo[buf].buflisted then
-      rest = rest + 1
-    end
-  end
-  vim.cmd(rest == 0 and 'quitall' or 'close')
-end, { desc = 'Close Diffview, or quit Neovim when last buffer' })
-EOF
+"
 " 未保存时 :q / :qa 弹原生确认框（a=全部保存, d=全部丢弃），切走的 buffer 保留在内存里
 set confirm hidden
 

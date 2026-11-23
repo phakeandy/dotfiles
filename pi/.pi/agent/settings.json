@@ -4,7 +4,8 @@
   "packages": [
     "npm:pi-web-access",
     "npm:@narumitw/pi-btw",
-    "npm:pi-context-view"
+    "npm:pi-context-view",
+    "../../workspace/personal__ptmux"
   ],
   "defaultProvider": "deepseek",
   "defaultModel": "deepseek-flash",
@@ -17,5 +18,6 @@
     "-extensions/herdr-agent-state.ts"
   ],
   "treeFilterMode": "no-tools",
-  "fullscreenWheelScrollLines": "auto"
+  "fullscreenWheelScrollLines": "auto",
+  "tuiMode": "fullscreen"
 }
