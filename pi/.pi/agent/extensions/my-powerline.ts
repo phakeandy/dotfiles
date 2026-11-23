@@ -300,6 +300,20 @@ export function findDockEntry(
   return root ? search(root) : undefined;
 }
 
+/**
+ * 空白输入行（prompt 里一个字都还没写）按左方向键 = 打开 /resume。
+ * 空行上左键本来无事可做（光标已经在第 0 列），所以不抢任何正常操作；
+ * 一有内容就还给编辑器的光标左移。补全菜单打开时也不抢，否则左键不能退出候选。
+ */
+export function blankLineOpensResume(
+  data: string,
+  text: string,
+  autocompleteOpen: boolean,
+): boolean {
+  if (autocompleteOpen || text.length > 0) return false;
+  return matchesKey(data, "left");
+}
+
 export default function (pi: ExtensionAPI) {
   let active: ExtensionContext | undefined;
   let branch = "";
@@ -462,6 +476,20 @@ export default function (pi: ExtensionAPI) {
         }
 
         override handleInput(data: string): void {
+          // 空白行按左键 = 打开 /resume。这里必须走 actionHandlers 里的
+          // app.session.resume，而不是自己拼 "/resume" 回车：后者会把命令文本
+          // 塞进输入框，也会绕过 pi 自己的选择器生命周期。
+          if (
+            !isKeyRelease(data) &&
+            blankLineOpensResume(data, this.getText(), this.isShowingAutocomplete())
+          ) {
+            const openResume = this.actionHandlers.get("app.session.resume");
+            if (openResume) {
+              this.showComposer();
+              openResume();
+              return;
+            }
+          }
           // Scroll keys must not resurrect the collapsed composer: scrolling up
           // would only hide it again, and scrolling down should keep it hidden
           // until the live end is reached.

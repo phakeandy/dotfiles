@@ -17,6 +17,7 @@ const extension = resolve(import.meta.dirname, "../extensions/my-powerline.ts");
 const temp = mkdtempSync(join(tmpdir(), "my-powerline-test-"));
 let stepComposerVisibility;
 let composerMinSize;
+let blankLineOpensResume;
 let estimateTokens;
 let formatSpeed;
 let speedBegin;
@@ -33,6 +34,7 @@ try {
   ({
     stepComposerVisibility,
     composerMinSize,
+    blankLineOpensResume,
     estimateTokens,
     formatSpeed,
     speedBegin,
@@ -230,4 +232,26 @@ test("一个 delta 都没吐就 abort 的响应不产生读数", () => {
   const done = speedEnd(stream(0, 2000, "a".repeat(400)), 2000, 100);
   assert.equal(speedReading(done).tps, 50);
   assert.equal(speedReading(speedEnd(done, 12_000, 0)).tps, (100 * 1000) / 12_000, "这就是被拦下的错误读数");
+});
+
+// ---------------------------------------------------------------------------
+// 空白行按左键打开 /resume：左键是 \x1b[D，右键是 \x1b[C
+// ---------------------------------------------------------------------------
+test("空白行按左键打开 /resume", () => {
+  assert.equal(blankLineOpensResume("\x1b[D", "", false), true);
+});
+
+test("有内容时左键还给编辑器移光标", () => {
+  assert.equal(blankLineOpensResume("\x1b[D", "h", false), false);
+  assert.equal(blankLineOpensResume("\x1b[D", "多行\n内容", false), false);
+});
+
+test("右键、home 等其它键不触发", () => {
+  assert.equal(blankLineOpensResume("\x1b[C", "", false), false);
+  assert.equal(blankLineOpensResume("\x1b[H", "", false), false);
+  assert.equal(blankLineOpensResume("\r", "", false), false);
+});
+
+test("补全菜单打开时左键不抢，先让候选列表处理", () => {
+  assert.equal(blankLineOpensResume("\x1b[D", "", true), false);
 });
