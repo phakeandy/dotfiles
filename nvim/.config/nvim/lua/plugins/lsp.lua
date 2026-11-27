@@ -24,6 +24,7 @@ local servers = {
   vtsls = {},
   basedpyright = {},
   emmet_language_server = {},
+  marksman = {},
 }
 
 return {

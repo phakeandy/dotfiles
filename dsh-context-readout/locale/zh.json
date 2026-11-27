@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "上下文读数",
+    "description": "在 composer 下方的百分比后面直接显示已用 / 总上下文 token 数，点开仍是同一份构成明细。",
+    "detail": "docs/DETAIL.md"
+  }
+}

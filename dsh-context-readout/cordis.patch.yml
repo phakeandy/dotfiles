@@ -1,0 +1,3 @@
+- insert:
+    - id: context-readout
+      name: 'dsh-context-readout'

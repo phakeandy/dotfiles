@@ -70,6 +70,7 @@ set winbar=\ %f\ %h%w%m%r
 
 "set wrap
 set exrc
+set title
 set splitright splitbelow
 set smarttab smartindent tabstop=4
 set formatoptions+=Mm " include the chinese charactor
