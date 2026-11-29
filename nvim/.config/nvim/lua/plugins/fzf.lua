@@ -3,20 +3,23 @@ return {
   dependencies = { 'nvim-mini/mini.icons' },
   lazy = false,
   keys = {
-    { '<leader>f', '<cmd>FzfLua files<cr>', desc = 'Find files' },
+    { '<leader>f', '<cmd>FzfLua files<cr>', desc = 'Fzf Find files' },
     { '<leader>s', '<cmd>FzfLua builtin<cr>', desc = 'Fzf builtin' },
-    { '<leader>,', '<cmd>History<cr>', desc = 'Oldfiles' },
+    { '<leader>sf', '<cmd>FzfLua git_files<cr>', desc = 'Fzf builtin' },
+    { '<leader>,', '<cmd>FzfLua buffers<cr>', desc = 'Fzf Oldfiles' },
     { '<leader>a', '<cmd>FzfLua resume<cr>', desc = 'Fzf resume' },
-    { '<leader>b', '<cmd>FzfLua buffers<cr>', desc = 'Fzf buffers' },
+    { '<leader>h', '<cmd>History<cr>', desc = 'Fzf history' },
     -- { '<leader>sF', '<cmd>FzfLua git_files<cr>', desc = 'Find Git files' },
     -- { '<leader>r', '<cmd>Rg <cr>', desc = 'grep' },
     { '<leader>r', '<cmd>FzfLua live_grep<cr>', desc = 'Fzf live grep' },
     -- { '<leader>,', '<cmd>FzfLua buffers<cr>', desc = 'Buffers' },
     { '<leader>l', '<cmd>FzfLua blines<cr>', desc = 'Fzf search open buffer lines' },
+    { '<leader>c', '<cmd>FzfLua quickfix<cr>', desc = 'Fzf quickfix' },
   },
   config = function(_, opts)
     local fzf = require('fzf-lua')
     fzf.setup(opts)
+    vim.cmd('FzfLua setup_fzfvim_cmds')
     -- The fzf-vim profile's :Files command does not define path completion.
     vim.api.nvim_del_user_command('Files')
     vim.api.nvim_create_user_command(
@@ -28,32 +31,37 @@ return {
         complete = 'dir',
       }
     )
+
+    vim.keymap.set(
+      { 'n', 'v', 'i' },
+      '<C-x><C-f>',
+      function() FzfLua.complete_path() end,
+      { silent = true, desc = 'Fuzzy complete path' }
+    )
   end,
   opts = {
-    'fzf-vim',
+    -- 'fzf-vim',
+    'borderless',
     winopts = {
       width = 0.9,
       height = 0.8,
+      border = 'none',
       preview = {
         hidden = true,
         layout = 'horizontal',
         horizontal = 'right:40%',
       },
     },
-    fzf_opts = { ['--layout'] = 'reverse' },
-    files = {
-      rg_opts = table.concat({
-        '--color=never',
-        '--files',
-        '--hidden',
-        '-g "!.git"',
-        '-g "!node_modules"',
-        '-g "!target"',
-        '-g "!dist"',
-        '-g "!.venv"',
-        '-g "!*.pyc"',
-        '-g "!__pycache__"',
-      }, ' '),
+    keymap = {
+      builtin = {
+        true,
+        ['<C-/>'] = 'toggle-preview',
+        ['<C-_>'] = 'toggle-preview',
+      },
+      fzf = {
+        true,
+        ['ctrl-u'] = 'half-page-up',
+      },
     },
   },
 }

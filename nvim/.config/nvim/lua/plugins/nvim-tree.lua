@@ -1,5 +1,7 @@
 return {
   'nvim-tree/nvim-tree.lua',
+  -- 文件树改用 snacks.explorer，见 lua/plugins/snacks.lua
+  enabled = false,
   -- nvim-tree 只认 nvim-web-devicons；mini.icons 留着给 fzf-lua/lualine 用，两者不冲突
   dependencies = { 'nvim-tree/nvim-web-devicons' },
   keys = {

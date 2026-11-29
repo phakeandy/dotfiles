@@ -115,14 +115,21 @@ fi
 
 if command -v fzf >/dev/null 2>&1; then
     eval "$(fzf --zsh)"
-    # Tokyo Night Day (light) palette so fzf matches ghostty/tmux/nvim.
-    # bg is intentionally not set: the terminal background (#e1e2e7) shows
-    # through, which is what the old pointer:12-only setup relied on.
-    FZF_THEME="--color=fg:#3760bf,fg+:#2e7de9,hl:#188092,hl+:#d20065,bg+:#b7c1e3,info:#8990b3,prompt:#188092,pointer:#d20065,marker:#d20065,spinner:#d20065,header:#b15c00,border:#4094a3,label:#d20065,separator:#b15c00,scrollbar:#4094a3,query:#3760bf"
+    # https://github.com/catppuccin/fzf/blob/main/themes/catppuccin-fzf-mocha.sh
+    FZF_THEME="--color=bg+:#313244,bg:#1E1E2E,spinner:#F5E0DC,hl:#F38BA8 \
+               --color=fg:#CDD6F4,header:#F38BA8,info:#CBA6F7,pointer:#F5E0DC \
+               --color=marker:#B4BEFE,fg+:#CDD6F4,prompt:#CBA6F7,hl+:#F38BA8 \
+               --color=selected-bg:#45475A \
+               --color=border:#6C7086,label:#CDD6F4"
     export FZF_DEFAULT_OPTS="--height 70% --layout=reverse $FZF_THEME \
                              --border=none --preview-window=border-none \
                              --preview='cat {}' --preview-window hidden \
-                             --bind 'ctrl-/:toggle-preview,ctrl-j:accept,ctrl-k:kill-line,pgup:half-page-up,pgdn:half-page-down,alt-<:first,alt->:last'"
+                             --bind change:first \
+                             --bind 'ctrl-/:toggle-preview' \
+                             --bind 'ctrl-u:half-page-up' \
+                             --bind 'ctrl-d:half-page-down' \
+                             --bind 'alt-<:first' \
+                             --bind 'alt->:last'"
 fi
 
 [ -f $HOME/.apikeys ] && source $HOME/.apikeys

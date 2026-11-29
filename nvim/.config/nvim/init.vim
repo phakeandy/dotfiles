@@ -61,7 +61,8 @@ set cursorline
 " 原生 vim 手感：底下那一行就是命令行区。normal 下空白，insert 显示 -- INSERT --
 set cmdheight=1 laststatus=1
 set showmode showcmd ruler
-set winbar=\ %f\ %h%w%m%r
+" we have set title
+"set winbar=\ %f\ %h%w%m%r
 
 "set cmdheight=0 laststatus=2
 "set laststatus=2
