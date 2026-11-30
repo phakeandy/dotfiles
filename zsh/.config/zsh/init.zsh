@@ -122,7 +122,7 @@ if command -v fzf >/dev/null 2>&1; then
                --color=selected-bg:#45475A \
                --color=border:#6C7086,label:#CDD6F4"
     export FZF_DEFAULT_OPTS="--height 70% --layout=reverse $FZF_THEME \
-                             --border=none --preview-window=border-none \
+
                              --preview='cat {}' --preview-window hidden \
                              --bind change:first \
                              --bind 'ctrl-/:toggle-preview' \
