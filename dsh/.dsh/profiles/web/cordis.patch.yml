@@ -1,0 +1,282 @@
+# Your patch layer for this dsh profile, applied after every bundle layer:
+# a top-level YAML array of loader patch entries (id-targeted config
+# overrides, disables, and insert lists; `!!js` expressions allowed).
+- id: ui-settings-general
+  name: "@deepseek-ai/dsh-client-ui-settings-general"
+  config:
+    welcomeNoticeVersion: 2026-09-28.1
+- id: ui-theme
+  name: "@deepseek-ai/dsh-client-ui-theme"
+  config:
+    preference: light
+    fontSize: 18
+- id: permission
+  name: "@deepseek-ai/dsh-permission-presets"
+  config:
+    presets:
+      read-only:
+        sandbox: read-only
+        approval: ask
+      workspace-write:
+        sandbox: workspace-write
+        approval: ask
+      danger-full-access:
+        sandbox: danger-full-access
+        approval: never
+    defaultPreset: danger-full-access
+
+# ── lite 模式（第 5 个 agent preset）──────────────────────────────────────────
+# 从 @deepseek-ai/dsh-web-app/presets/standard.patch.yml 逐字复制后删掉：
+#   tool-schedule                    1,210 tok/请求  实测 0 次调用
+#   command-goal + tool-goal           450 tok/请求  实测 0 次调用
+#   delegation 组内的 workflow-ptc
+#                              + tool-workflow  868 tok/请求  实测 0 次调用
+#   tool-ask-user                      371 tok/请求  问卷面板打断
+#   planning 组（整组只含 plan-mode）               不用计划模式：
+#     plan 提示词 2,357 字符 + exit_plan_mode 工具 + /plan 命令一并消失
+# 前四项合计 2,899 tok/请求：工具表 31 → 23 个，7,863 → 4,964 tok；
+# 再去掉 plan-mode 的 exit_plan_mode 后为 31 → 22 个。
+# todo / present / glob+grep / working_directory / subagent 整行保留。
+# 升级 dsh 后若要跟上游对齐：diff 这个块与 standard.patch.yml。
+- insert:
+    - id: preset-lite
+      name: '@deepseek-ai/dsh-agent-preset'
+      config:
+        id: lite
+        order: 5
+        plugins:
+          - id: persona
+            name: '@deepseek-ai/dsh-persona'
+            config:
+              prefix: You are a coding agent powered by the {{model}} model.
+          - id: agent-instructions
+            name: '@deepseek-ai/dsh-agent-instructions'
+            config:
+              maxBytes: 65536
+          - id: time-context
+            name: '@deepseek-ai/dsh-time-context'
+          - id: tool-bash
+            name: '@deepseek-ai/dsh-tool-bash'
+            disabled: !!js process.platform === 'win32'
+          - id: tool-pwsh
+            name: '@deepseek-ai/dsh-tool-pwsh'
+            disabled: !!js process.platform !== 'win32'
+          - id: tool-fs
+            name: '@deepseek-ai/dsh-tool-fs'
+            config:
+              # Set false to drop the apply_patch tool beside edit.
+              applyPatch: false
+          - id: tool-fs-search
+            name: '@deepseek-ai/dsh-tool-fs-search'
+            config:
+              sampleOverCapGlobResults: false
+          - id: tool-jobs
+            name: '@deepseek-ai/dsh-tool-jobs'
+          - id: skill-filesystem
+            name: '@deepseek-ai/dsh-skill-filesystem'
+            config:
+              customSkillDirs:
+                - !!js process.getBuiltinModule('node:path').join(process.getBuiltinModule('node:path').dirname(process.getBuiltinModule('node:module').createRequire(baseUrl).resolve('@deepseek-ai/dsh-agent-preset/package.json')),
+                  'skills')
+          - id: tool-skill
+            name: '@deepseek-ai/dsh-tool-skill'
+          - id: compaction
+            name: cordis:group
+            group: true
+            isolate:
+              compaction: true
+              toolResultPruner: true
+            config:
+              - id: compaction-basic
+                name: '@deepseek-ai/dsh-compaction-basic'
+              - id: command-compact
+                name: '@deepseek-ai/dsh-command-compact'
+              - id: tool-result-pruner
+                name: '@deepseek-ai/dsh-compaction-tool-result-pruner'
+                config:
+                  thresholdChars: 8192
+                  headChars: 4096
+                  tailChars: 1024
+          - id: delegation
+            name: cordis:group
+            group: true
+            isolate:
+              workflowEngine: true
+            config:
+              - id: tool-subagent-control
+                name: '@deepseek-ai/dsh-tool-subagent-control'
+                config:
+                  interrupt: false
+              - id: tool-subagent
+                name: '@deepseek-ai/dsh-tool-subagent'
+                config:
+                  provider: spawn
+                  toolName: subagent
+                  modelSelection: true
+                  modelDiscovery: true
+              - id: tool-subagent-fork
+                name: '@deepseek-ai/dsh-tool-subagent'
+                config:
+                  provider: fork
+                  toolName: subagent_fork
+          - id: tool-todo
+            name: '@deepseek-ai/dsh-tool-todo'
+            config:
+              allowParallelInProgress: true
+          - id: tool-web
+            name: '@deepseek-ai/dsh-tool-web'
+            config:
+              fetch: true
+              searchTimeoutMs: 60000
+          - id: present
+            name: '@deepseek-ai/dsh-tool-present'
+          - id: tool-office
+            name: '@deepseek-ai/dsh-tool-office'
+          - id: tool-plugin-manager
+            name: '@deepseek-ai/dsh-plugin-manager/tools'
+            disabled: !!js "!ctx.get('profileContext')"
+          - id: tool-plugin-market
+            name: '@deepseek-ai/dsh-plugin-market/tools'
+            disabled: true
+
+# lite 设为新会话默认；standard 仍是可切的基线。改回 standard 只需把这里删掉。
+- id: agent-preset-registry
+  config:
+    default: lite
+
+# ── KeyLights 公司网关 ────────────────────────────────────────────────────────
+# 从 ~/.dsh/cordis.patch.yml（home 层）挪下来：设置 → 模型页只投影 bundle 层与
+# profile 层，home 层里的 provider 在页面上会显示成空模型列表，且页面写入会被
+# home 层按 id 整块覆盖。放在这里页面才能编辑。
+- id: llm-pi-ai
+  name: "@deepseek-ai/dsh-llm-pi-ai"
+  config:
+    providers:
+      keylights:
+        displayName: KeyLights company LLM
+        api: openai-completions
+        baseURL: https://llm.claws.keylights.tech:8443/v1
+        apiKeyEnv: KEYLIGHTS_API_KEY
+        models:
+          - id: work
+            input: [ text, image ]
+            cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }
+            contextWindow: 256000
+            reasoningEfforts:
+              off: none
+              low: low
+              medium: medium
+              high: high
+              max: max
+          # `code` 和 `fast` 在中转站上是多上游轮询别名（会在 DeepSeek / MiniMax
+          # 之间跳），reasoning_effort 的表现不稳定，off 也关不掉思考，所以不公布等级。
+          - id: code
+            input: [ text, image ]
+            cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }
+            contextWindow: 256000
+          - id: code-deepseek-orig
+            input: [ text, image ]
+            cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }
+            contextWindow: 256000
+            reasoningEfforts:
+              off: none
+              low: low
+              medium: medium
+              high: high
+              max: max
+          - id: code-deepseek
+            input: [ text, image ]
+            cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }
+            contextWindow: 256000
+            reasoningEfforts:
+              off: none
+              low: low
+              medium: medium
+              high: high
+              max: max
+          - id: code-deepseek-flash
+            input: [ text, image ]
+            cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }
+            contextWindow: 256000
+            reasoningEfforts:
+              off: none
+              low: low
+              medium: medium
+              high: high
+              max: max
+          - id: workbuddy
+            input: [ text, image ]
+            cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }
+            contextWindow: 256000
+            reasoningEfforts:
+              off: none
+              low: low
+              medium: medium
+              high: high
+              max: max
+          # code-minimax 和 code-zhipu 实测 off 仍会思考，不公布等级。
+          - id: code-minimax
+            input: [ text ]
+            cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }
+            contextWindow: 256000
+          - id: code-zhipu
+            input: [ text, image ]
+            cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }
+            contextWindow: 256000
+          - id: code-zhipu-orig
+            input: [ text, image ]
+            cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }
+            contextWindow: 256000
+            reasoningEfforts:
+              off: none
+              low: low
+              medium: medium
+              high: high
+              max: max
+          - id: code-zhipu-volc
+            input: [ text, image ]
+            cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }
+            contextWindow: 256000
+            reasoningEfforts:
+              off: none
+              low: low
+              medium: medium
+              high: high
+              max: max
+          - id: code-mimo
+            input: [ text, image ]
+            cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }
+            contextWindow: 256000
+            reasoningEfforts:
+              off: none
+              low: low
+              medium: medium
+              high: high
+              max: max
+            compat: { supportsDeveloperRole: false }
+          - id: fast
+            input: [ text, image ]
+            cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }
+            contextWindow: 256000
+          - id: think
+            input: [ text, image ]
+            cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }
+            contextWindow: 256000
+            reasoningEfforts:
+              off: none
+              low: low
+              medium: medium
+              high: high
+              max: max
+
+# 新会话默认模型与默认 effort；等级必须是该模型声明的 id。
+- id: agent-default-model
+  name: "@deepseek-ai/dsh-agent-default-model"
+  config:
+    provider: keylights
+    model: code-deepseek-orig
+    reasoningEffort: low
+- id: locale
+  name: "@deepseek-ai/dsh-client-locale"
+  config:
+    preference: en

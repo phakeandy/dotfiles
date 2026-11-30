@@ -1,7 +1,0 @@
-{
-  "meta": {
-    "title": "Context readout",
-    "description": "Shows used and total context tokens beside the percentage under the composer, with the same click-open breakdown.",
-    "detail": "docs/DETAIL.md"
-  }
-}

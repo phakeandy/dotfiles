@@ -1,0 +1,31 @@
+lockfileVersion: '9.0'
+
+settings:
+  autoInstallPeers: false
+  excludeLinksFromLockfile: false
+
+importers:
+
+  .:
+    dependencies:
+      dsh-context-readout:
+        specifier: link:/home/andy/dsh/context-readout
+        version: link:../../../../../dsh/context-readout
+      dsh-notify-me:
+        specifier: 1.25.0
+        version: 1.25.0
+
+packages:
+
+  dsh-notify-me@1.25.0:
+    resolution: {integrity: sha512-08logFJWny1LzFp/+g08IVnq9uRVRckb9LqqbBlJkyF/ZhpuX0lRXSeJGwHZJ3FmKN4J/5xY+ehUhPbMpliYug==}
+    engines: {node: '>=18'}
+    peerDependencies:
+      '@deepseek-ai/dsh-client-locale': ^0.1.0-rc.6 || ^0.1.1-rc.2 || ^0.1.2-rc.1 || ^0.1.5-rc.1 || >=0.1.6-alpha.2 <0.2.0-0 || >=0.2.0-rc.1 <0.3.0-0
+    peerDependenciesMeta:
+      '@deepseek-ai/dsh-client-locale':
+        optional: true
+
+snapshots:
+
+  dsh-notify-me@1.25.0: {}

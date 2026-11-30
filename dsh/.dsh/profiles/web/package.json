@@ -1,0 +1,20 @@
+{
+  "name": "dsh-profile-web",
+  "private": true,
+  "dependencies": {
+    "dsh-context-readout": "link:/home/andy/dsh/context-readout",
+    "dsh-notify-me": "1.25.0"
+  },
+  "dsh": {
+    "profile": {
+      "bundles": [
+        "@deepseek-ai/dsh-base",
+        "@deepseek-ai/dsh-web-app",
+        "dsh-notify-me",
+        "@deepseek-ai/dsh-experimental-plugin-market-bundle",
+        "dsh-context-readout",
+        "@deepseek-ai/dsh-experimental-voice-input-bundle"
+      ]
+    }
+  }
+}
