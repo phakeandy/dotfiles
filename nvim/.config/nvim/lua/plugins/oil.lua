@@ -23,7 +23,7 @@ local cwd = function() return require('oil').get_current_dir() end
 
 return {
   'stevearc/oil.nvim',
-  -- enabled = false,
+  enabled = false,
   lazy = false,
   keys = {
     { '-', '<cmd>Oil<cr>', desc = 'Open parent directory' },
