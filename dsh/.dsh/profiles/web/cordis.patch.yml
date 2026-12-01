@@ -161,110 +161,185 @@
         baseURL: https://llm.claws.keylights.tech:8443/v1
         apiKeyEnv: KEYLIGHTS_API_KEY
         models:
-          - id: work
-            input: [ text, image ]
-            cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }
+          - cost:
+              input: 0
+              output: 0
+              cacheRead: 0
+              cacheWrite: 0
+            id: work
             contextWindow: 256000
+            input:
+              - text
+              - image
             reasoningEfforts:
               off: none
               low: low
               medium: medium
               high: high
               max: max
-          # `code` 和 `fast` 在中转站上是多上游轮询别名（会在 DeepSeek / MiniMax
-          # 之间跳），reasoning_effort 的表现不稳定，off 也关不掉思考，所以不公布等级。
-          - id: code
-            input: [ text, image ]
-            cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }
+          - cost:
+              input: 0
+              output: 0
+              cacheRead: 0
+              cacheWrite: 0
+            id: code
             contextWindow: 256000
-          - id: code-deepseek-orig
-            input: [ text, image ]
-            cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }
-            contextWindow: 256000
+            input:
+              - text
+              - image
+          - cost:
+              input: 0
+              output: 0
+              cacheRead: 0
+              cacheWrite: 0
+            id: code-deepseek-orig
+            contextWindow: 1024000
+            input:
+              - text
+              - image
             reasoningEfforts:
               off: none
               low: low
               medium: medium
               high: high
               max: max
-          - id: code-deepseek
-            input: [ text, image ]
-            cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }
+          - cost:
+              input: 0
+              output: 0
+              cacheRead: 0
+              cacheWrite: 0
+            id: code-deepseek
             contextWindow: 256000
+            input:
+              - text
+              - image
             reasoningEfforts:
               off: none
               low: low
               medium: medium
               high: high
               max: max
-          - id: code-deepseek-flash
-            input: [ text, image ]
-            cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }
+          - cost:
+              input: 0
+              output: 0
+              cacheRead: 0
+              cacheWrite: 0
+            id: code-deepseek-flash
             contextWindow: 256000
+            input:
+              - text
+              - image
             reasoningEfforts:
               off: none
               low: low
               medium: medium
               high: high
               max: max
-          - id: workbuddy
-            input: [ text, image ]
-            cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }
+          - cost:
+              input: 0
+              output: 0
+              cacheRead: 0
+              cacheWrite: 0
+            id: workbuddy
             contextWindow: 256000
+            input:
+              - text
+              - image
             reasoningEfforts:
               off: none
               low: low
               medium: medium
               high: high
               max: max
-          # code-minimax 和 code-zhipu 实测 off 仍会思考，不公布等级。
-          - id: code-minimax
-            input: [ text ]
-            cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }
+          - cost:
+              input: 0
+              output: 0
+              cacheRead: 0
+              cacheWrite: 0
+            id: code-minimax
             contextWindow: 256000
-          - id: code-zhipu
-            input: [ text, image ]
-            cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }
+            input:
+              - text
+          - cost:
+              input: 0
+              output: 0
+              cacheRead: 0
+              cacheWrite: 0
+            id: code-zhipu
             contextWindow: 256000
-          - id: code-zhipu-orig
-            input: [ text, image ]
-            cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }
+            input:
+              - text
+              - image
+          - cost:
+              input: 0
+              output: 0
+              cacheRead: 0
+              cacheWrite: 0
+            id: code-zhipu-orig
             contextWindow: 256000
+            input:
+              - text
+              - image
             reasoningEfforts:
               off: none
               low: low
               medium: medium
               high: high
               max: max
-          - id: code-zhipu-volc
-            input: [ text, image ]
-            cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }
+          - cost:
+              input: 0
+              output: 0
+              cacheRead: 0
+              cacheWrite: 0
+            id: code-zhipu-volc
             contextWindow: 256000
+            input:
+              - text
+              - image
             reasoningEfforts:
               off: none
               low: low
               medium: medium
               high: high
               max: max
-          - id: code-mimo
-            input: [ text, image ]
-            cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }
+          - cost:
+              input: 0
+              output: 0
+              cacheRead: 0
+              cacheWrite: 0
+            id: code-mimo
             contextWindow: 256000
+            input:
+              - text
+              - image
             reasoningEfforts:
               off: none
               low: low
               medium: medium
               high: high
               max: max
-            compat: { supportsDeveloperRole: false }
-          - id: fast
-            input: [ text, image ]
-            cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }
+            compat:
+              supportsDeveloperRole: false
+          - cost:
+              input: 0
+              output: 0
+              cacheRead: 0
+              cacheWrite: 0
+            id: fast
             contextWindow: 256000
-          - id: think
-            input: [ text, image ]
-            cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }
+            input:
+              - text
+              - image
+          - cost:
+              input: 0
+              output: 0
+              cacheRead: 0
+              cacheWrite: 0
+            id: think
             contextWindow: 256000
+            input:
+              - text
+              - image
             reasoningEfforts:
               off: none
               low: low
