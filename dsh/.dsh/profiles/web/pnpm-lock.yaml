@@ -8,6 +8,9 @@ importers:
 
   .:
     dependencies:
+      '@klarkxy/dsh-font':
+        specifier: 0.2.13
+        version: 0.2.13
       dsh-context-readout:
         specifier: link:/home/andy/dsh/context-readout
         version: link:../../../../../dsh/context-readout
@@ -16,6 +19,15 @@ importers:
         version: 1.25.0
 
 packages:
+
+  '@klarkxy/dsh-font@0.2.13':
+    resolution: {integrity: sha512-eRX3gBauhRtf3QDT8xJBgW+wfrUxwV79UgrS8gZTeP7bExZ5UCoGacI0Q/Uoj6U/h2Kk6W5a17mQc2bnT+jfXg==}
+    engines: {dsh: '>=0.2.1-rc.1', node: '>=22'}
+    peerDependencies:
+      '@deepseek-ai/cordis': '>=4.0.4'
+    peerDependenciesMeta:
+      '@deepseek-ai/cordis':
+        optional: true
 
   dsh-notify-me@1.25.0:
     resolution: {integrity: sha512-08logFJWny1LzFp/+g08IVnq9uRVRckb9LqqbBlJkyF/ZhpuX0lRXSeJGwHZJ3FmKN4J/5xY+ehUhPbMpliYug==}
@@ -27,5 +39,7 @@ packages:
         optional: true
 
 snapshots:
+
+  '@klarkxy/dsh-font@0.2.13': {}
 
   dsh-notify-me@1.25.0: {}

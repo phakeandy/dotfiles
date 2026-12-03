@@ -19,6 +19,26 @@ return {
   config = function(_, opts)
     local fzf = require('fzf-lua')
     fzf.setup(opts)
+
+    for _, name in ipairs({
+      'files',
+      'git_files',
+      'live_grep',
+      'blines',
+    }) do
+      local picker = fzf[name]
+      if type(picker) == 'function' then
+        fzf[name] = function(o)
+          if type(o) == 'function' then
+            return picker(
+              function() return vim.tbl_extend('force', { resume = true }, o() or {}) end
+            )
+          end
+          return picker(vim.tbl_extend('force', { resume = true }, o or {}))
+        end
+      end
+    end
+
     vim.cmd('FzfLua setup_fzfvim_cmds')
     -- The fzf-vim profile's :Files command does not define path completion.
     vim.api.nvim_del_user_command('Files')
@@ -58,10 +78,10 @@ return {
         ['<C-/>'] = 'toggle-preview',
         ['<C-_>'] = 'toggle-preview',
       },
-      fzf = {
-        true,
-        ['ctrl-u'] = 'half-page-up',
-      },
+      -- fzf = {
+      --   true,
+      --   ['ctrl-u'] = 'half-page-up',
+      -- },
     },
   },
 }

@@ -2,6 +2,7 @@
   "name": "dsh-profile-web",
   "private": true,
   "dependencies": {
+    "@klarkxy/dsh-font": "0.2.13",
     "dsh-context-readout": "link:/home/andy/dsh/context-readout",
     "dsh-notify-me": "1.25.0"
   },
@@ -13,7 +14,8 @@
         "dsh-notify-me",
         "@deepseek-ai/dsh-experimental-plugin-market-bundle",
         "dsh-context-readout",
-        "@deepseek-ai/dsh-experimental-voice-input-bundle"
+        "@deepseek-ai/dsh-experimental-voice-input-bundle",
+        "@klarkxy/dsh-font"
       ]
     }
   }

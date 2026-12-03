@@ -8,8 +8,11 @@
 - id: ui-theme
   name: "@deepseek-ai/dsh-client-ui-theme"
   config:
-    preference: light
+    preference: dark
     fontSize: 18
+    codeFontSize: 12
+    textFontFamily: '"Iosevka NF", "Source Han Sans SC", "Noto Sans CJK SC", "Noto
+      Sans SC", sans-serif'
 - id: permission
   name: "@deepseek-ai/dsh-permission-presets"
   config:

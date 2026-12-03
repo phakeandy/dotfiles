@@ -1,11 +1,3 @@
--- return {
---   'nvim-mini/mini.icons',
---   version = false,
---   opts = {},
---   config = function() {
---
---   }
--- }
 return {
   'nvim-mini/mini.nvim',
   version = false,
@@ -55,9 +47,14 @@ return {
       callback = function(args)
         local buf = args.data.buf_id
         local map = function(lhs, rhs, desc)
-          vim.keymap.set('n', lhs, rhs, { buffer = buf, desc = desc })
+          vim.keymap.set('n', lhs, rhs, { buffer = buf, desc = desc, nowait = true })
         end
 
+        map(
+          '<CR>',
+          function() files.go_in({ close_on_file = true }) end,
+          'Go in entry plus'
+        )
         map('yp', yank_path(':.'), 'Copy relative filepath to system clipboard')
         map('yP', yank_path(':p:~'), 'Copy filepath to system clipboard')
         map('<C-c>', files.close, 'Close explorer')
