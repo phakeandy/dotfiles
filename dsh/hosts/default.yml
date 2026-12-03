@@ -1,0 +1,15 @@
+# 本机覆盖层（DSH 的 home 层）：在 profile 层之后应用，按 id 整块替换 config。
+# install.sh 把 ~/.dsh/cordis.patch.yml 软链到 hosts/<主机名>.yml；没有那个文件
+# 时用它。家和其它机器用共享层里的 DeepSeek 官方默认，所以这里是空的。
+#
+# 公司机器：建 hosts/<主机名>.yml，内容：
+#
+#   - id: agent-default-model
+#     name: "@deepseek-ai/dsh-agent-default-model"
+#     config:
+#       provider: keylights
+#       model: code-deepseek-orig
+#       reasoningEffort: low
+#
+# 然后重跑 install.sh。
+[]

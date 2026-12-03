@@ -145,9 +145,9 @@
     default: lite
 
 # ── KeyLights 公司网关 ────────────────────────────────────────────────────────
-# 从 ~/.dsh/cordis.patch.yml（home 层）挪下来：设置 → 模型页只投影 bundle 层与
-# profile 层，home 层里的 provider 在页面上会显示成空模型列表，且页面写入会被
-# home 层按 id 整块覆盖。放在这里页面才能编辑。
+# provider 定义放共享层（profile）：设置 → 模型页只投影 bundle 层与 profile 层，
+# 放到 home 层（本机覆盖层）里，页面上会显示成空模型列表。哪台机器用它由
+# hosts/<主机名>.yml 里的 agent-default-model 决定；家用机不配置就不走它。
 - id: llm-pi-ai
   name: "@deepseek-ai/dsh-llm-pi-ai"
   config:
@@ -270,12 +270,13 @@
               max: max
 
 # 新会话默认模型与默认 effort；等级必须是该模型声明的 id。
+# 共享层默认走 DeepSeek 官方；公司机器在 hosts/<主机名>.yml 里按 id 覆盖成 KeyLights。
 - id: agent-default-model
   name: "@deepseek-ai/dsh-agent-default-model"
   config:
-    provider: keylights
-    model: code-deepseek-orig
-    reasoningEffort: low
+    provider: deepseek-official
+    model: deepseek-flash
+    reasoningEffort: high
 - id: locale
   name: "@deepseek-ai/dsh-client-locale"
   config:

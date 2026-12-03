@@ -1,1 +1,1 @@
-(^|/)(README\.md|install\.sh|LICENSE)$
+(^|/)(README\.md|install\.sh|LICENSE|hosts)$
