@@ -177,6 +177,9 @@
               medium: medium
               high: high
               max: max
+          # `code` 和 `fast` 在中转站上是多上游轮询别名（会在 DeepSeek / MiniMax
+          # 之间跳），reasoning_effort 的表现不稳定，off 也关不掉思考，所以不公布
+          # 等级。设置页保存会重排本文件并吃掉注释，改完记得把这段补回来。
           - cost:
               input: 0
               output: 0
