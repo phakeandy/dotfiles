@@ -1,0 +1,9 @@
+# 本机覆盖层（DSH 的 home 层）：在 profile 层之后应用，按 id 整块替换 config。
+# 这台是公司机器，默认模型走 KeyLights 网关的 code-deepseek-orig。
+# ~/.dsh/cordis.patch.yml 软链到这里（install.sh 干的）。
+- id: agent-default-model
+  name: "@deepseek-ai/dsh-agent-default-model"
+  config:
+    provider: keylights
+    model: code-deepseek-orig
+    reasoningEffort: max
