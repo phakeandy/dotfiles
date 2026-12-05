@@ -10,12 +10,6 @@ return {
 			function() require('flash-zh').jump({ chinese_only = false }) end,
 			desc = 'Flash 中文跳转（中英混杂）',
 		},
-		{
-			'<leader>sz',
-			mode = { 'n', 'x', 'o' },
-			function() require('flash-zh').jump({ chinese_only = true }) end,
-			desc = 'Flash 中文跳转（仅中文）',
-		},
 	},
 	-- 想给标点加匹配，比如全角引号：
 	-- config = function() require('flash-zh').setup({}) end,

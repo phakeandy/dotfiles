@@ -58,6 +58,7 @@ return {
         map('yp', yank_path(':.'), 'Copy relative filepath to system clipboard')
         map('yP', yank_path(':p:~'), 'Copy filepath to system clipboard')
         map('<C-c>', files.close, 'Close explorer')
+        map('<C-s>', files.synchronize, 'Synchronize explorer')
         map('`', function()
           local dir = explorer_dir()
           if dir and vim.fn.isdirectory(dir) == 1 then
