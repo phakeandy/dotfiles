@@ -93,8 +93,13 @@ cd ~/dotfiles && ./dsh/install.sh
   新 profile 没有 `node_modules` 时，重载后整张工具表（bash/read/edit…）会当场消失，
   正在跑的会话也会卡成「没有工具」，只能重启服务恢复。`install.sh` 已经处理：
   停服务 → stow → 装依赖 → 校验 → 启动。
-- `dsh plugin … install` 需要 PATH 上有 pnpm。交互 shell 里通常有，但
-  `dsh-web.service` 的 PATH 里没有；`install.sh` 会补 `~/.local/share/pnpm/bin`。
+- `dsh-web.service` 的 PATH 由 `~/.local/bin/dsh-web-serve` 自己拼：启动时向交互 zsh
+  要一份 PATH（所以 `~/bin`、`~/.local/bin` 里的 gh、nvim、uv 都在），剔掉不存在的目录
+  和 `fnm_multishells`，再补上 fnm 的 node/dsh。systemd 那只给
+  `/usr/local/bin:/usr/bin:/bin`，别再往 unit 里写 `Environment=PATH=`——两处会打架。
+  要给服务加工具目录，改 shell 配置就行，不用动这个脚本。
+- `dsh plugin … install` 需要 PATH 上有 pnpm。`install.sh` 会给非交互环境补
+  `~/.local/share/pnpm/bin` 作兜底。
 - `package.json` 里的 `file:` 依赖被 DSH 记成**绝对路径**（`file:/home/andy/dsh/...`）。
   另一台机器 home 路径不同就改成对应路径，或者改成相对 profile 目录的写法再
   `dsh plugin --profile web install`。

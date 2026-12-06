@@ -279,7 +279,7 @@
   config:
     provider: deepseek-official
     model: deepseek-flash
-    reasoningEffort: high
+    reasoningEffort: low
 - id: locale
   name: "@deepseek-ai/dsh-client-locale"
   config:

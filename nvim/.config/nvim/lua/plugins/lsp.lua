@@ -20,7 +20,22 @@ local servers = {
     },
   },
   rust_analyzer = {},
-  gopls = {},
+  -- gopls 的 hints 默认全关，要显式打开才有 VS Code 那种行内类型/参数名提示
+  gopls = {
+    settings = {
+      gopls = {
+        hints = {
+          assignVariableTypes = true,
+          compositeLiteralFields = true,
+          compositeLiteralTypes = true,
+          constantValues = true,
+          functionTypeParameters = true,
+          parameterNames = true,
+          rangeVariableTypes = true,
+        },
+      },
+    },
+  },
   vtsls = {},
   basedpyright = {},
   emmet_language_server = {},
@@ -57,6 +72,7 @@ return {
           '<cmd>LspClangdSwitchSourceHeader<cr>',
           'Switch source/header'
         )
+        vim.lsp.inlay_hint.enable(true, { bufnr = args.buf })
         map(
           '<leader>gh',
           function()

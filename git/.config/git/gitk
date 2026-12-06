@@ -1,6 +1,6 @@
-set mainfont {sans 19}
-set textfont {monospace 19}
-set uifont {sans 9 bold}
+set mainfont {{Iosevka Nerd Font Mono} 12}
+set textfont {{Iosevka Nerd Font Mono} 12}
+set uifont {{Iosevka Nerd Font Mono} 12 bold}
 set tabstop 8
 set findmergefiles 0
 set maxgraphpct 50
@@ -53,12 +53,12 @@ set linkfgcolor blue
 set circleoutlinecolor black
 set diffbgcolors {"#fff3f3" "#f0fff0"}
 set web_browser xdg-open
-set geometry(main) 1377x760+306+119
+set geometry(main) 2555x1322+630+411
 set geometry(state) normal
-set geometry(topwidth) 1377
-set geometry(topheight) 225
-set geometry(pwsash0) "478 1"
-set geometry(pwsash1) "944 1"
-set geometry(botwidth) 598
-set geometry(botheight) 530
+set geometry(topwidth) 2555
+set geometry(topheight) 735
+set geometry(pwsash0) "869 1"
+set geometry(pwsash1) "1741 1"
+set geometry(botwidth) 1818
+set geometry(botheight) 582
 set permviews {}

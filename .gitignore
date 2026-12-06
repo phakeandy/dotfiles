@@ -8,6 +8,8 @@ fcitx5/.config/fcitx5/config
 fcitx5/.config/fcitx5/conf/*
 !fcitx5/.config/fcitx5/conf/classicui.conf
 # DSH 的 profile 状态：仓库只关心 manifest 与手写 patch，运行时产物不进 git（见 dsh/README.md）。
-dsh/.dsh/profiles/*/node_modules/
-dsh/.dsh/profiles/*/.plugin-manager/
-dsh/.dsh/profiles/*/cordis.yml
+# 用 ** 而不是单层 *，这样新增 profile、或依赖/日志落在别的层级时也照样忽略。
+dsh/**/node_modules/
+dsh/**/.plugin-manager/
+dsh/**/*.log
+dsh/**/cordis.yml

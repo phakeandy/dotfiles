@@ -132,6 +132,8 @@ vim.keymap.set('n', '<M-z>', function()
 end, { desc = 'Toggle wrap and columns 80' })
 EOF
 
+nnoremap \w <cmd>set wrap! wrap?<cr>
+
 "lua require('vim._core.ui2').enable()
 
 packadd! nohlsearch
