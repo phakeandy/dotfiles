@@ -39,7 +39,8 @@
 #     plan 提示词 2,357 字符 + exit_plan_mode 工具 + /plan 命令一并消失
 # 前四项合计 2,899 tok/请求：工具表 31 → 23 个，7,863 → 4,964 tok；
 # 再去掉 plan-mode 的 exit_plan_mode 后为 31 → 22 个。
-# todo / present / glob+grep / working_directory / subagent 整行保留。
+# 2026-12-04 起 glob/grep 也移除（搜索走 bash + rg），工具表再少 2 个。
+# todo / present / working_directory / subagent 整行保留。
 # 升级 dsh 后若要跟上游对齐：diff 这个块与 standard.patch.yml。
 - insert:
     - id: preset-lite
@@ -69,10 +70,8 @@
             config:
               # Set false to drop the apply_patch tool beside edit.
               applyPatch: false
-          - id: tool-fs-search
-            name: '@deepseek-ai/dsh-tool-fs-search'
-            config:
-              sampleOverCapGlobResults: false
+          # glob/grep 内建工具已移除（2026-12-04）：搜索走 bash + rg，
+          # 由 search-guard 插件拦截 shell grep，见 ~/dsh/search-guard。
           - id: tool-jobs
             name: '@deepseek-ai/dsh-tool-jobs'
           - id: skill-filesystem
@@ -141,6 +140,103 @@
           - id: tool-plugin-market
             name: '@deepseek-ai/dsh-plugin-market/tools'
             disabled: true
+
+# ── chat 模式（第 6 个 agent preset）──────────────────────────────────────────
+# minimal 的插件表逐行照抄，改动就三处：
+#   tool-fs                         把 read/write/edit 开回来（技能里引用的
+#                                   references/*.md 得读得到）；apply_patch 仍关
+#   skill-filesystem + tool-skill   技能目录随请求注入，模型才看得到、调得动 skill 工具
+#   tool-web                        web_search + web_fetch，能查当前的资料
+# 仍然没有 glob/grep/present/todo/子代理/计划模式/goal/schedule，搜索走 bash + rg。
+# persona 的 complete: true 也照抄：系统提示词就一句话，工具怎么用全靠 schema 里的
+# description。
+- insert:
+    - id: preset-chat
+      name: '@deepseek-ai/dsh-agent-preset'
+      config:
+        id: chat
+        name: Chat
+        description: 在 minimal 上加文件读写、技能与联网：能聊天、查资料、读技能、改文件。
+        order: 6
+        plugins:
+          - id: persona
+            name: '@deepseek-ai/dsh-persona'
+            config:
+              prefix: You are a helpful software engineer assistant.
+              complete: true
+              includeRuntimeContext: false
+          - id: tool-fs
+            name: '@deepseek-ai/dsh-tool-fs'
+            config:
+              applyPatch: false
+          - id: skill-filesystem
+            name: '@deepseek-ai/dsh-skill-filesystem'
+            config:
+              customSkillDirs:
+                - !!js process.getBuiltinModule('node:path').join(process.getBuiltinModule('node:path').dirname(process.getBuiltinModule('node:module').createRequire(baseUrl).resolve('@deepseek-ai/dsh-agent-preset/package.json')),
+                  'skills')
+          - id: tool-skill
+            name: '@deepseek-ai/dsh-tool-skill'
+          - id: tool-web
+            name: '@deepseek-ai/dsh-tool-web'
+            config:
+              fetch: true
+              searchTimeoutMs: 60000
+          - id: compaction
+            name: cordis:group
+            group: true
+            isolate:
+              compaction: true
+            config:
+              - id: compaction-basic
+                name: '@deepseek-ai/dsh-compaction-basic'
+              - id: command-compact
+                name: '@deepseek-ai/dsh-command-compact'
+          - id: persistent-shell
+            name: cordis:group
+            group: true
+            isolate:
+              terminals: true
+            config:
+              - id: pty
+                name: '@deepseek-ai/dsh-terminal'
+              - id: terminal-bash
+                name: '@deepseek-ai/dsh-terminal-bash'
+                disabled: !!js process.platform === 'win32'
+                config:
+                  timeoutMs: 300000
+              - id: persistent-bash
+                name: '@deepseek-ai/dsh-tool-bash-persistent'
+                disabled: !!js process.platform === 'win32'
+                config:
+                  timeoutMs: 300000
+                  description: |-
+                    Run commands in a bash shell
+                    * When invoking this tool, the contents of the "command" parameter does NOT need to be XML-escaped.
+                    * Network access depends on the task environment. Prefer configured mirrors/proxies when they are available.
+                    * State is persistent across command calls and discussions with the user.
+                    * To inspect a particular line range of a file, e.g. lines 10-25, try 'sed -n 10,25p /path/to/the/file'.
+                    * Please avoid commands that may produce a very large amount of output.
+                    * Please run long lived commands in the background, e.g. 'sleep 10 &' or start a server in the background.
+              - id: terminal-pwsh
+                name: '@deepseek-ai/dsh-terminal-bash'
+                disabled: !!js process.platform !== 'win32'
+                config:
+                  shellDialect: pwsh
+                  timeoutMs: 300000
+              - id: persistent-pwsh
+                name: '@deepseek-ai/dsh-tool-pwsh-persistent'
+                disabled: !!js process.platform !== 'win32'
+                config:
+                  timeoutMs: 300000
+                  description: |-
+                    Run commands in a PowerShell shell
+                    * When invoking this tool, the contents of the "command" parameter does NOT need to be XML-escaped.
+                    * You don't have access to the internet via this tool.
+                    * State is persistent across command calls and discussions with the user.
+                    * Use native Windows paths (C:\...) and $env:NAME variables; this is PowerShell, not bash.
+                    * Please avoid commands that may produce a very large amount of output.
+                    * Please run long lived commands in the background, e.g. 'Start-Job' or start a server with Start-Process.
 
 # lite 设为新会话默认；standard 仍是可切的基线。改回 standard 只需把这里删掉。
 - id: agent-preset-registry

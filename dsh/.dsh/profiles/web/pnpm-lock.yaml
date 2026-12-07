@@ -17,6 +17,12 @@ importers:
       dsh-notify-me:
         specifier: 1.25.0
         version: 1.25.0
+      dsh-search-guard:
+        specifier: link:/home/andy/dsh/search-guard
+        version: link:../../../../../dsh/search-guard
+      dsh-theme:
+        specifier: github:oil-oil/dsh-theme
+        version: https://codeload.github.com/oil-oil/dsh-theme/tar.gz/dce01d1a12a43e0fb4b094213ec392f799d76479
 
 packages:
 
@@ -38,8 +44,18 @@ packages:
       '@deepseek-ai/dsh-client-locale':
         optional: true
 
+  dsh-theme@https://codeload.github.com/oil-oil/dsh-theme/tar.gz/dce01d1a12a43e0fb4b094213ec392f799d76479:
+    resolution: {gitHosted: true, integrity: sha512-BmJe+GPXY/Sdu4YedJPk2twu6AstGqLVtbsvop2bDo4mb/9bUCz/bVWOX2p2VRyc5fC+oLaYKquA1qGosvYlxA==, tarball: https://codeload.github.com/oil-oil/dsh-theme/tar.gz/dce01d1a12a43e0fb4b094213ec392f799d76479}
+    version: 0.2.0
+    peerDependencies:
+      '@deepseek-ai/cordis': ^4.0.2
+      react: ^18.2.0
+      react-dom: ^18.2.0
+
 snapshots:
 
   '@klarkxy/dsh-font@0.2.13': {}
 
   dsh-notify-me@1.25.0: {}
+
+  dsh-theme@https://codeload.github.com/oil-oil/dsh-theme/tar.gz/dce01d1a12a43e0fb4b094213ec392f799d76479: {}

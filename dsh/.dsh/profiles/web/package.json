@@ -4,7 +4,9 @@
   "dependencies": {
     "@klarkxy/dsh-font": "0.2.13",
     "dsh-context-readout": "link:/home/andy/dsh/context-readout",
-    "dsh-notify-me": "1.25.0"
+    "dsh-notify-me": "1.25.0",
+    "dsh-search-guard": "link:/home/andy/dsh/search-guard",
+    "dsh-theme": "github:oil-oil/dsh-theme"
   },
   "dsh": {
     "profile": {
@@ -15,7 +17,9 @@
         "@deepseek-ai/dsh-experimental-plugin-market-bundle",
         "dsh-context-readout",
         "@deepseek-ai/dsh-experimental-voice-input-bundle",
-        "@klarkxy/dsh-font"
+        "@klarkxy/dsh-font",
+        "dsh-theme",
+        "dsh-search-guard"
       ]
     }
   }
