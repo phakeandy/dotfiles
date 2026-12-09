@@ -14,8 +14,8 @@ const WIDGET = "my-powerline-status"; // Remove the previous version’s widget 
 const RESET = "\x1b[0m";
 // Restore the original Nerd Font icons; allow a plain fallback if needed.
 const icon = process.env.POWERLINE_NERD_FONTS === "0"
-  ? { pi: "π", model: "", folder: "▱", branch: "⎇", context: "◫", speed: "~", sep: "❯" }
-  : { pi: "\uE22C", model: "\uEC19", folder: "\uF115", branch: "\uF126", context: "\uF1C0", speed: "\uF0E7", sep: "\uE0B1" };
+  ? { pi: "π", model: "", folder: "▱", context: "◫", speed: "~", turn: "◷", sep: "❯" }
+  : { pi: "\uE22C", model: "\uEC19", folder: "\uF115", context: "\uF1C0", speed: "\uF0E7", turn: "\uF017", sep: "\uE0B1" };
 // Fullscreen transcript hint. The stock one is a selected-bg pill reading
 // "↓ Jump to latest message · Ctrl+End" pinned to the last transcript row;
 // a single dim glyph (or nothing) is enough once scrolling hides the composer.
@@ -31,7 +31,16 @@ const SCROLL_LINES = 2;
 // Output-speed readout (see speedReading). Segments give way in this order on a
 // narrow terminal; the context segment is never dropped.
 const SPEED = process.env.POWERLINE_SPEED !== "0";
-const TRIM_ORDER = ["folder", "branch", "speed", "model", "thinking", "session"] as const;
+// How long the current round has been running: from the prompt going out until
+// Pi has no automatic work left (`agent_settled`), tool calls and retries
+// included. That is the wall-clock cost of one prompt, not of one response.
+const TURN = process.env.POWERLINE_TURN !== "0";
+// Dropped left to right on a narrow terminal; the round timer outlives the rest
+// because it is the number that is expensive to reconstruct after the fact.
+const TRIM_ORDER = ["folder", "model", "speed", "session", "turn"] as const;
+// `context` is deliberately outside the trim list: it is the segment worth
+// keeping when the terminal is narrow.
+type SegmentKey = (typeof TRIM_ORDER)[number] | "context";
 
 // Fullscreen renderer surface we touch. The getters are public on TuiAltScreen,
 // and the object handed to the editor/footer factories is a proxy over the live
@@ -133,6 +142,27 @@ function isWideCodePoint(cp: number): boolean {
 
 export function formatSpeed(tokensPerSecond: number): string {
   return `${tokensPerSecond.toFixed(1)} tok/s`;
+}
+
+/** Briefer effort labels; every other level speaks for itself. */
+export const LEVEL_SHORT: Record<string, string> = { minimal: "min", medium: "med" };
+
+/**
+ * Model and effort as one token, `code-deepseek-orig:high`. Effort is dropped
+ * at `off`: no reasoning needs no label. The model name is left whole — the id
+ * already says what it is, and nothing here shortens it.
+ */
+export function modelLabel(model: string, level: string): { model: string; level?: string } {
+  return level === "off" ? { model } : { model, level: LEVEL_SHORT[level] ?? level };
+}
+
+/** Seconds, then minutes with padded seconds, then hours with padded minutes. */
+export function formatElapsed(ms: number): string {
+  const total = Math.max(0, Math.round(ms / 1000));
+  if (total < 60) return `${total}s`;
+  const minutes = Math.floor(total / 60);
+  if (minutes < 60) return `${minutes}m${String(total % 60).padStart(2, "0")}s`;
+  return `${Math.floor(minutes / 60)}h${String(minutes % 60).padStart(2, "0")}m`;
 }
 
 /**
@@ -316,7 +346,6 @@ export function blankLineOpensResume(
 
 export default function (pi: ExtensionAPI) {
   let active: ExtensionContext | undefined;
-  let branch = "";
   let sessionTag = "";
   let redraw: (() => void) | undefined;
   // The reading is kept across messages: `message_start` only arms the reset so
@@ -324,6 +353,16 @@ export default function (pi: ExtensionAPI) {
   let speed: SpeedTracker = speedBegin(0);
   let awaitingFirstDelta = false;
   let requestedAt = 0;
+  // Live round timer. No event fires while a long tool runs, so a one-second
+  // interval redraws the status line to keep the number counting.
+  let turnStartedAt: number | undefined;
+  let lastTurnMs: number | undefined;
+  let turnTicker: ReturnType<typeof setInterval> | undefined;
+
+  const stopTurnTicker = () => {
+    if (turnTicker) clearInterval(turnTicker);
+    turnTicker = undefined;
+  };
 
   pi.on("session_start", (_event, ctx) => {
     if (ctx.mode !== "tui") return;
@@ -336,14 +375,7 @@ export default function (pi: ExtensionAPI) {
 
     // The status line is rendered in the editor's top border below.
     // Hide Pi's separate native footer to avoid a second status line.
-    ctx.ui.setFooter((tui, _theme, footerData) => {
-      branch = footerData.getGitBranch() ?? "";
-      const unsub = footerData.onBranchChange(() => {
-        branch = footerData.getGitBranch() ?? "";
-        tui.requestRender();
-      });
-      return { render: (_width: number) => [], invalidate() {}, dispose: unsub };
-    });
+    ctx.ui.setFooter(() => ({ render: () => [], invalidate() {} }));
 
     ctx.ui.setWidget(WIDGET, undefined);
     ctx.ui.setEditorComponent((tui, theme, kb) => {
@@ -355,17 +387,20 @@ export default function (pi: ExtensionAPI) {
         protected override renderTopBorder(width: number, hiddenLineCount: number): string {
           if (!active || width < 12) return color("#215477", "─".repeat(width));
           const contentWidth = width;
-          const parts: { key: (typeof TRIM_ORDER)[number]; text: string }[] = [];
-          const add = (key: (typeof TRIM_ORDER)[number], text: string) => parts.push({ key, text });
+          const parts: { key: SegmentKey; text: string }[] = [];
+          const add = (key: SegmentKey, text: string) => parts.push({ key, text });
           add("session", color("#febc38", sessionTag || icon.pi));
-          const model = active.model?.name ?? active.model?.id ?? "no-model";
-          add("model", color("#d787af", `${icon.model ? icon.model + " " : ""}${model.replace(/^Claude /, "")}`));
-          const level = pi.getThinkingLevel();
-          const short = ({ minimal: "min", medium: "med", xhigh: "xhigh" } as Record<string, string>)[level] ?? level;
-          add("thinking", level === "high" || level === "xhigh" || level === "max"
-            ? rainbow(`thinking:${short}`) : color("#b281d6", `thinking:${short}`));
+          const rawLevel = pi.getThinkingLevel();
+          const label = modelLabel(active.model?.name ?? active.model?.id ?? "no-model", rawLevel);
+          let modelText = `${icon.model ? icon.model + " " : ""}${color("#d787af", label.model)}`;
+          if (label.level) {
+            // Effort rides on the model: same token, one more colon instead of a
+            // whole segment and separator.
+            const hot = rawLevel === "high" || rawLevel === "xhigh" || rawLevel === "max";
+            modelText += color("#808080", ":") + (hot ? rainbow(label.level) : color("#b281d6", label.level));
+          }
+          add("model", modelText);
           add("folder", color("#00afaf", `${icon.folder} ${basename(active.cwd) || active.cwd}`));
-          if (branch) add("branch", color("#febc38", `${icon.branch} ${branch}`));
           const usage = active.getContextUsage();
           const window = usage?.contextWindow ?? active.model?.contextWindow;
           if (window) {
@@ -374,6 +409,13 @@ export default function (pi: ExtensionAPI) {
               : percent !== null && percent !== undefined && percent > 70 ? "#febc38" : "#999999";
             const used = usage?.tokens == null ? "?" : compact(usage.tokens);
             add("context", color(tint, `${icon.context} ${used}/${compact(window)}`));
+          }
+          if (TURN) {
+            const elapsed = turnStartedAt === undefined ? lastTurnMs : Date.now() - turnStartedAt;
+            if (elapsed !== undefined) {
+              const tint = turnStartedAt === undefined ? "#6c6c6c" : "#89d281";
+              add("turn", color(tint, `${icon.turn} ${formatElapsed(elapsed)}`));
+            }
           }
           if (SPEED) {
             const reading = speedReading(speed);
@@ -551,6 +593,16 @@ export default function (pi: ExtensionAPI) {
   });
 
   pi.on("message_start", (event) => {
+    if (event.message.role === "user") {
+      // A queued message arriving mid-round steers the same round; only a prompt
+      // sent while idle starts a new clock.
+      if (turnStartedAt === undefined) {
+        turnStartedAt = Date.now();
+        stopTurnTicker();
+        turnTicker = setInterval(() => redraw?.(), 1000);
+      }
+      return;
+    }
     if (event.message.role !== "assistant") return;
     // Average over the whole response: `timestamp` is when the request went
     // out, which is also where the provider's own `durationMs` starts. The
@@ -590,6 +642,16 @@ export default function (pi: ExtensionAPI) {
       redraw?.();
     });
   }
+
+  pi.on("agent_settled", () => {
+    if (turnStartedAt === undefined) return;
+    lastTurnMs = Date.now() - turnStartedAt;
+    turnStartedAt = undefined;
+    stopTurnTicker();
+    redraw?.();
+  });
+
+  pi.on("session_shutdown", () => stopTurnTicker());
 
   pi.on("message_update", () => redraw?.());
   pi.on("turn_end", () => redraw?.());

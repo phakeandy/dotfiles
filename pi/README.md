@@ -22,13 +22,15 @@ Stow links tracked files into `~/.pi/agent`; runtime state (`sessions/`, `npm/`,
 | `keybindings.json` | Personal key bindings |
 | `APPEND_SYSTEM.md` | Extra system-prompt instructions |
 | `extensions/alias.ts` | Shell-style aliases inside Pi |
-| `extensions/my-powerline.ts` | Status line / editor chrome: output speed (`⚡ 42.0 tok/s`, whole-response average, `POWERLINE_SPEED=0` hides it); collapses the composer while scrolled and steps the transcript with `shift+↑` / `shift+↓` / `ctrl+p` / `ctrl+n` (fullscreen); `←` on a blank prompt opens `/resume` |
+| `extensions/my-powerline.ts` | Status line / editor chrome: output speed (`⚡ 42.0 tok/s`, whole-response average, `POWERLINE_SPEED=0` hides it) and round time (`◷ 1m03s`, prompt to `agent_settled` including tool calls, live while working, `POWERLINE_TURN=0` hides it); model and effort share one token (`code-deepseek-orig:high`, effort dropped when `off`), no git branch; collapses the composer while scrolled and steps the transcript with `shift+↑` / `shift+↓` / `ctrl+p` / `ctrl+n` (fullscreen); `←` on a blank prompt opens `/resume` |
 | `extensions/thinking-step.ts` | `alt+,` / `alt+.` step the thinking level up/down |
 | `extensions/quiet-tools.ts` | Collapsed tool output: intent + count instead of raw text (`ctrl+o` expands) |
 | `extensions/multi-skill.ts` | `/skill:a /skill:b …` expands several skills in one message; pi itself only expands the first |
+| `extensions/transcript.ts` | `/transcript` / `ctrl+s` renders the current branch as Markdown in `$EDITOR`: skeleton is `<turn1>` / `<user>` / `<assistant>` tags (so every `#` heading in the file is the model's own), all tool activity of a turn is swept into one `{{{ tools … }}}` fold, and thinking / tool results are dropped; `/transcript all` keeps them. Vim family opens at the last line. Snapshot lives at `$TMPDIR/pi-transcript/<session-id>.md` |
+| `tests/transcript.test.mjs` | Renderer / tag-nesting / editor-arg tests for transcript (`node tests/transcript.test.mjs`) |
 | `tests/quiet-tools.test.mjs` | Renderer tests for quiet-tools (`node tests/quiet-tools.test.mjs`) |
 | `tests/multi-skill.test.mjs` | Chain parsing / expansion tests for multi-skill (`node tests/multi-skill.test.mjs`) |
-| `tests/my-powerline.test.mjs` | Collapse-decision, output-speed and blank-line-`←` tests for my-powerline (`node tests/my-powerline.test.mjs`) |
+| `tests/my-powerline.test.mjs` | Collapse-decision, output-speed, round-time, model-label and blank-line-`←` tests for my-powerline (`node tests/my-powerline.test.mjs`) |
 
 ## Company relay (KeyLights)
 

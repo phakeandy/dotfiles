@@ -11,6 +11,9 @@ importers:
       '@klarkxy/dsh-font':
         specifier: 0.2.13
         version: 0.2.13
+      dsh-branch-summary:
+        specifier: link:/home/andy/dsh/branch-summary
+        version: link:../../../../../dsh/branch-summary
       dsh-context-readout:
         specifier: link:/home/andy/dsh/context-readout
         version: link:../../../../../dsh/context-readout

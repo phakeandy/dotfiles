@@ -19,7 +19,9 @@ let stepComposerVisibility;
 let composerMinSize;
 let blankLineOpensResume;
 let estimateTokens;
+let formatElapsed;
 let formatSpeed;
+let modelLabel;
 let speedBegin;
 let speedDelta;
 let speedEnd;
@@ -36,7 +38,9 @@ try {
     composerMinSize,
     blankLineOpensResume,
     estimateTokens,
+    formatElapsed,
     formatSpeed,
+    modelLabel,
     speedBegin,
     speedDelta,
     speedEnd,
@@ -154,6 +158,22 @@ test("速度格式：恒定一位小数", () => {
   assert.equal(formatSpeed(42), "42.0 tok/s");
   assert.equal(formatSpeed(7.44), "7.4 tok/s");
   assert.equal(formatSpeed(0.04), "0.0 tok/s");
+});
+
+test("模型+等级压成一个词：名称不动，只换更短的等级名", () => {
+  assert.deepEqual(modelLabel("code-deepseek-orig", "high"), { model: "code-deepseek-orig", level: "high" });
+  assert.deepEqual(modelLabel("code-deepseek-orig", "minimal"), { model: "code-deepseek-orig", level: "min" });
+  assert.deepEqual(modelLabel("code-deepseek-orig", "medium"), { model: "code-deepseek-orig", level: "med" });
+  assert.deepEqual(modelLabel("code-deepseek-orig", "off"), { model: "code-deepseek-orig" }, "off 不占位");
+});
+
+test("一轮耗时：秒、分秒、时分，都取整", () => {
+  assert.equal(formatElapsed(0), "0s");
+  assert.equal(formatElapsed(3_400), "3s");
+  assert.equal(formatElapsed(59_400), "59s");
+  assert.equal(formatElapsed(63_000), "1m03s");
+  assert.equal(formatElapsed(3_599_000), "59m59s");
+  assert.equal(formatElapsed(3_780_000), "1h03m");
 });
 
 test("刚开流时没有读数：样本太小", () => {

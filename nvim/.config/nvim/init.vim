@@ -69,7 +69,7 @@ set showmode showcmd ruler
 "set statusline=\ %f\ %h%w%m%r
 "hi StatusLine ctermbg=NONE guibg=NONE
 
-"set wrap
+set wrap wm=0
 set exrc
 set title
 set splitright splitbelow
@@ -77,7 +77,7 @@ set smarttab smartindent tabstop=4
 set formatoptions+=Mm " include the chinese charactor
 set listchars=tab:\»\ ,trail:·,nbsp:␣,precedes:<,extends:>
 set completeopt=longest,menuone,popup pumheight=6
-set mousescroll=ver:1 " For Ghosstty's bug: https://github.com/ghostty-org/ghostty/discussions/3955?utm_source=chatgpt.com
+set mousescroll=ver:2 " For Ghosstty's bug: https://github.com/ghostty-org/ghostty/discussions/3955?utm_source=chatgpt.com
 set smoothscroll " smooth scroll while wrapped long lines
 
 " navigation 不切断当前 undo/change
@@ -138,7 +138,7 @@ nnoremap \w <cmd>set wrap! wrap?<cr>
 
 packadd! nohlsearch
 packadd! matchit
-packadd! cfilter
+"packadd! cfilter
 
 " Build and quickfix workflow
 nnoremap <leader>m <cmd>make<cr>
@@ -166,11 +166,26 @@ augroup QuickfixWindow
   autocmd FileType qf 6wincmd _
 augroup END
 
+" TS/JS 生态默认 2 空格缩进（VSCode 里也是），盖掉全局的 tab 缩进。
+" prettier 保存时也会改，但一边敲一边看 tab 太别扭，新文件更是。
+augroup WebIndent
+  autocmd!
+  autocmd FileType javascript,javascriptreact,typescript,typescriptreact,json,jsonc,vue,svelte
+        \ setlocal expandtab shiftwidth=2 softtabstop=2
+augroup END
+
 " tmux dumps the pane scrollback to this file. It is a log to
 " read, not code to edit: highlight it as shell and start at the newest line.
 augroup TmuxScrollback
   autocmd!
-  autocmd BufReadPost /tmp/tmux_buffer_tmp setlocal filetype=sh nonumber norelativenumber | normal! G
+  autocmd BufReadPost /tmp/tmux_buffer_tmp setlocal filetype=text nonumber norelativenumber | normal! G
+augroup END
+
+" /transcript 的输出：{{{ }}} 是工具活动的折叠标记（默认 marker），
+" 收起后一屏只剩对话；文件里的 # 标题全是模型自己写的。
+augroup PiTranscript
+  autocmd!
+  autocmd BufReadPost /tmp/pi-transcript/*.md setlocal foldmethod=marker foldlevel=0 foldcolumn=2 | normal! G
 augroup END
 
 augroup YankHighlight

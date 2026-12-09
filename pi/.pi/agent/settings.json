@@ -5,7 +5,7 @@
     "npm:pi-web-access",
     "npm:@narumitw/pi-btw",
     "npm:pi-context-view",
-    "../../workspace/personal__ptmux",
+    "git:github.com/phakeandy/pi-job",
     "git:github.com/ferologics/pi-notify"
   ],
   "defaultProvider": "deepseek",

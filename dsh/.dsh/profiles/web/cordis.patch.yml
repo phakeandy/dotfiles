@@ -8,7 +8,7 @@
 - id: ui-theme
   name: "@deepseek-ai/dsh-client-ui-theme"
   config:
-    preference: dark
+    preference: system
     fontSize: 18
     codeFontSize: 12
     textFontFamily: '"Iosevka NF", "Source Han Sans SC", "Noto Sans CJK SC", "Noto
@@ -458,3 +458,14 @@
   name: "@deepseek-ai/dsh-client-locale"
   config:
     preference: en
+- id: ui-chat
+  name: "@deepseek-ai/dsh-client-ui-chat"
+  config:
+    transcriptView: standard
+- id: subagent-model-selection-settings
+  name: "@deepseek-ai/dsh-tool-subagent/model-selection-settings"
+  config:
+    enabled: true
+    allowedModels:
+      - provider: keylights
+        model: code-deepseek-orig

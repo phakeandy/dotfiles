@@ -19,11 +19,19 @@ return {
       c = { 'clang-format' },
       rust = { 'rustfmt', lsp_format = 'fallback' },
       go = { 'goimports', 'gofmt' },
+      -- prettierd 不是在跑 daemon 那台机器上找 prettier，而是用项目 node_modules 里的
+      -- 那一份，保证和团队/CI 同一个版本
       javascript = prettier,
+      javascriptreact = prettier,
+      typescript = prettier,
+      typescriptreact = prettier,
       json = prettier,
       jsonc = prettier,
       html = prettier,
       css = prettier,
+      scss = prettier,
+      less = prettier,
+      yaml = prettier,
       markdown = prettier,
     },
     format_on_save = function(bufnr)
