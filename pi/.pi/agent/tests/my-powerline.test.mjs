@@ -17,7 +17,7 @@ const extension = resolve(import.meta.dirname, "../extensions/my-powerline.ts");
 const temp = mkdtempSync(join(tmpdir(), "my-powerline-test-"));
 let stepComposerVisibility;
 let composerMinSize;
-let blankLineOpensResume;
+let blankLineOpensSessions;
 let estimateTokens;
 let formatElapsed;
 let formatSpeed;
@@ -36,7 +36,7 @@ try {
   ({
     stepComposerVisibility,
     composerMinSize,
-    blankLineOpensResume,
+    blankLineOpensSessions,
     estimateTokens,
     formatElapsed,
     formatSpeed,
@@ -255,23 +255,24 @@ test("一个 delta 都没吐就 abort 的响应不产生读数", () => {
 });
 
 // ---------------------------------------------------------------------------
-// 空白行按左键打开 /resume：左键是 \x1b[D，右键是 \x1b[C
+// 空白行按左键打开会话列表（pi-session-archive 的 /agents，没装则 /resume）
+// 左键是 \x1b[D，右键是 \x1b[C
 // ---------------------------------------------------------------------------
-test("空白行按左键打开 /resume", () => {
-  assert.equal(blankLineOpensResume("\x1b[D", "", false), true);
+test("空白行按左键打开会话列表", () => {
+  assert.equal(blankLineOpensSessions("\x1b[D", "", false), true);
 });
 
 test("有内容时左键还给编辑器移光标", () => {
-  assert.equal(blankLineOpensResume("\x1b[D", "h", false), false);
-  assert.equal(blankLineOpensResume("\x1b[D", "多行\n内容", false), false);
+  assert.equal(blankLineOpensSessions("\x1b[D", "h", false), false);
+  assert.equal(blankLineOpensSessions("\x1b[D", "多行\n内容", false), false);
 });
 
 test("右键、home 等其它键不触发", () => {
-  assert.equal(blankLineOpensResume("\x1b[C", "", false), false);
-  assert.equal(blankLineOpensResume("\x1b[H", "", false), false);
-  assert.equal(blankLineOpensResume("\r", "", false), false);
+  assert.equal(blankLineOpensSessions("\x1b[C", "", false), false);
+  assert.equal(blankLineOpensSessions("\x1b[H", "", false), false);
+  assert.equal(blankLineOpensSessions("\r", "", false), false);
 });
 
 test("补全菜单打开时左键不抢，先让候选列表处理", () => {
-  assert.equal(blankLineOpensResume("\x1b[D", "", true), false);
+  assert.equal(blankLineOpensSessions("\x1b[D", "", true), false);
 });

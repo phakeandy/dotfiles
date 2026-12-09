@@ -38,6 +38,12 @@ const TURN = process.env.POWERLINE_TURN !== "0";
 // Dropped left to right on a narrow terminal; the round timer outlives the rest
 // because it is the number that is expensive to reconstruct after the fact.
 const TRIM_ORDER = ["folder", "model", "speed", "session", "turn"] as const;
+// The session list a blank-prompt `←` opens. `agents` is pi-session-archive's
+// vim-like agent view (archive, live state, new session); an extension command
+// is the only handle on it, so it is dispatched as text rather than through an
+// app action handler. Empty string, or the command missing, falls back to the
+// native `/resume` picker.
+const SESSION_VIEW_COMMAND = process.env.POWERLINE_SESSIONS_COMMAND ?? "agents";
 // `context` is deliberately outside the trim list: it is the segment worth
 // keeping when the terminal is narrow.
 type SegmentKey = (typeof TRIM_ORDER)[number] | "context";
@@ -331,11 +337,12 @@ export function findDockEntry(
 }
 
 /**
- * 空白输入行（prompt 里一个字都还没写）按左方向键 = 打开 /resume。
+ * 空白输入行（prompt 里一个字都还没写）按左方向键 = 打开会话列表
+ * （默认是 pi-session-archive 的 `/agents`，没装则退回 `/resume`）。
  * 空行上左键本来无事可做（光标已经在第 0 列），所以不抢任何正常操作；
  * 一有内容就还给编辑器的光标左移。补全菜单打开时也不抢，否则左键不能退出候选。
  */
-export function blankLineOpensResume(
+export function blankLineOpensSessions(
   data: string,
   text: string,
   autocompleteOpen: boolean,
@@ -517,17 +524,45 @@ export default function (pi: ExtensionAPI) {
           return this.composer.hidden ? [] : lines;
         }
 
+        /**
+         * Dispatch a slash command through the normal submit path, without leaving
+         * its text in the editor. `onSubmit` is the same function a typed Enter
+         * calls, so pi still owns the command context and selector lifecycle.
+         * Returns false when the command is not registered in this session —
+         * `pi.getCommands()` also drops commands disabled in settings.
+         */
+        private submitCommand(name: string): boolean {
+          if (!name) return false;
+          let registered = false;
+          try {
+            registered = pi.getCommands().some((command) => command.name === name);
+          } catch {
+            return false; // Runtime torn down; leave the key alone.
+          }
+          if (!registered) return false;
+          const submit = this.onSubmit;
+          if (!submit) return false;
+          this.setText("");
+          try {
+            void Promise.resolve(submit(`/${name}`)).catch(() => {});
+          } catch {
+            return false; // Sync throw: let the caller fall back to /resume.
+          }
+          return true;
+        }
+
         override handleInput(data: string): void {
-          // 空白行按左键 = 打开 /resume。这里必须走 actionHandlers 里的
-          // app.session.resume，而不是自己拼 "/resume" 回车：后者会把命令文本
-          // 塞进输入框，也会绕过 pi 自己的选择器生命周期。
+          // 空白行按左键 = 打开会话列表：装了 pi-session-archive 就走它的
+          // /agents 归档视图，否则退回 actionHandlers 里的 app.session.resume
+          // （原生 /resume）。扩展命令没有 app action，只能按命令文本提交。
           if (
             !isKeyRelease(data) &&
-            blankLineOpensResume(data, this.getText(), this.isShowingAutocomplete())
+            blankLineOpensSessions(data, this.getText(), this.isShowingAutocomplete())
           ) {
+            this.showComposer();
+            if (this.submitCommand(SESSION_VIEW_COMMAND)) return;
             const openResume = this.actionHandlers.get("app.session.resume");
             if (openResume) {
-              this.showComposer();
               openResume();
               return;
             }
