@@ -18,6 +18,7 @@ const temp = mkdtempSync(join(tmpdir(), "my-powerline-test-"));
 let stepComposerVisibility;
 let composerMinSize;
 let blankLineOpensSessions;
+let composeRule;
 let estimateTokens;
 let formatElapsed;
 let formatSpeed;
@@ -26,6 +27,7 @@ let speedBegin;
 let speedDelta;
 let speedEnd;
 let speedReading;
+let myPowerline;
 try {
   const scope = join(temp, "node_modules", "@earendil-works");
   mkdirSync(scope, { recursive: true });
@@ -37,6 +39,7 @@ try {
     stepComposerVisibility,
     composerMinSize,
     blankLineOpensSessions,
+    composeRule,
     estimateTokens,
     formatElapsed,
     formatSpeed,
@@ -45,6 +48,7 @@ try {
     speedDelta,
     speedEnd,
     speedReading,
+    default: myPowerline,
   } = await import(pathToFileURL(copy).href));
 } finally {
   rmSync(temp, { recursive: true, force: true });
@@ -106,7 +110,7 @@ test("拿不到 contentHeight 时保持可见（宁可不动，也不要抖）",
 });
 
 test("可见时 dock 的最小高度不超过实际渲染行数（否则多出一行空白）", () => {
-  assert.equal(composerMinSize(false, 2, 3), 2, "单行输入框只渲染两行（顶边 + 输入行）");
+  assert.equal(composerMinSize(false, 2, 3), 2, "单行输入框只渲染两行（状态线 + 输入行）");
   assert.equal(composerMinSize(false, 4, 3), 3, "多行输入时保留 pi 原本的下限");
   assert.equal(composerMinSize(false, 2, undefined), 0, "pi 没设下限时也不要凭空加一行");
 });
@@ -275,4 +279,148 @@ test("右键、home 等其它键不触发", () => {
 
 test("补全菜单打开时左键不抢，先让候选列表处理", () => {
   assert.equal(blankLineOpensSessions("\x1b[D", "", true), false);
+});
+
+// ---------------------------------------------------------------------------
+// 状态线：左身份 / 右实时，中间是横线；输入框挂在下面，没有第二根线和竖边。
+//
+// 纵向空间是稀缺的那一维（屏幕都是横的），所以外壳只有一个横线的高度：
+// 上面那根线把 transcript 和输入框分开，下面就是屏幕底边本身。动过的两次
+// 都在这条线上：spinner 从 pi 的 dock 行（Loader 会先画一个空行）搬进线里，
+// 右下角的计数器靠右对齐，这样它们每秒钟变宽变窄都不会把左边的模型名推走。
+// ---------------------------------------------------------------------------
+const { visibleWidth } = await import(
+  pathToFileURL(join(packageDir, "node_modules", "@earendil-works", "pi-tui", "dist", "index.js")).href
+);
+// 颜色 + 硬件光标标记（`\x1b_pi:fc\x07`，TUI 拿来摆 IME 候选窗的）
+const plain = (text) => text.replace(/\x1b\[[0-9;]*m/g, "").replace(/\x1b_pi:[/]?fc\x07/g, "");
+
+/** 拼出来的那根线：状态从左边排起，剩下的全交给横线。 */
+const rule = (parts, width = 80) =>
+  plain(composeRule(parts, width, { sep: " · ", fill: (t) => t, minGap: 4 }));
+/** 走一遍真实的 TRIM_ORDER 键名。 */
+const part = (key, text) => ({ key, text });
+
+test("从左排起，右边由横线填满，整行正好占满宽度", () => {
+  const line = rule([part("session", "s"), part("model", "m"), part("context", "c")]);
+  const head = " s · m · c ";
+  assert.equal(line, head + "─".repeat(80 - head.length));
+  assert.equal(visibleWidth(line), 80);
+});
+
+test("尾段的数字变宽只吃横线，前面的段一个字符都不动", () => {
+  const narrow = rule([part("session", "s"), part("model", "m"), part("speed", "55.3")]);
+  const wide = rule([part("session", "s"), part("model", "m"), part("speed", "1024.9")]);
+  assert.ok(narrow.startsWith(" s · m "), "前面几段的位置不变");
+  assert.ok(wide.startsWith(" s · m "));
+  assert.ok(narrow.includes(" 55.3 ") && wide.includes(" 1024.9 "));
+});
+
+test("窄屏按 TRIM_ORDER 让位，context 永远留着", () => {
+  const line = rule([
+    part("session", "56a85f31"),
+    part("model", "code-deepseek-orig:high"),
+    part("folder", " agenthome"),
+    part("context", "350k/1.0M"),
+  ], 40);
+  assert.ok(!line.includes("agenthome"), "folder 先掉");
+  assert.ok(!line.includes("code-deepseek"), "然后是 model");
+  assert.ok(line.includes("56a85f31") && line.includes("350k/1.0M"));
+  assert.equal(visibleWidth(line), 40);
+});
+
+test("窄到连 context 都放不下时截断，不留半截横线", () => {
+  const line = rule([part("context", "350k/1.0M")], 10);
+  assert.equal(visibleWidth(line), 10);
+  assert.ok(line.endsWith("…"));
+  assert.ok(!line.includes("─"));
+});
+
+// ---------------------------------------------------------------------------
+// 真实渲染：把编辑器当组件跑一遍，数行数。这些断言就是"省下几行"的证据。
+// ---------------------------------------------------------------------------
+const makeEditor = () => {
+  const handlers = new Map();
+  const api = {
+    on: (event, handler) => {
+      if (!handlers.has(event)) handlers.set(event, []);
+      handlers.get(event).push(handler);
+    },
+    getThinkingLevel: () => "high",
+    getCommands: () => [],
+  };
+  let factory;
+  const ctx = {
+    mode: "tui",
+    cwd: "/home/andy/agenthome",
+    model: { id: "code-deepseek-orig", name: "code-deepseek-orig", contextWindow: 1_000_000 },
+    sessionManager: { getSessionId: () => "0199aaaa-bbbb-56a85f31" },
+    getContextUsage: () => ({ tokens: 350_400, contextWindow: 1_000_000, percent: 35 }),
+    ui: { setFooter() {}, setWidget() {}, setEditorComponent(f) { factory = f; } },
+  };
+  myPowerline(api);
+  for (const handler of handlers.get("session_start") ?? []) handler({}, ctx);
+  const tui = { terminal: { rows: 40, columns: 160 }, requestRender() {} };
+  const editor = factory(tui, { borderColor: (s) => s, selectList: {} }, { matches: () => false });
+  editor.setPaddingX(1);
+  /** 放一个事件（user prompt 出去 / agent 干完活等），参数同 pi 的消息。 */
+  const fire = (event, payload) => {
+    for (const handler of handlers.get(event) ?? []) handler(payload, ctx);
+  };
+  return { editor, fire };
+};
+
+test("空输入框只有两行：一根状态线 + 一行输入，没有竖边也没有第二根线", () => {
+  const rows = makeEditor().editor.render(120).map(plain);
+  assert.equal(rows.length, 2);
+  assert.match(rows[0], /^ 56a85f31 · /, "状态从最左边排起（一个视觉锚点）");
+  assert.match(rows[0], / 350k\/1\.0M ─+$/, "计数在线尾，后面全是横线");
+  assert.ok(!/^[╭╰│╯]/.test(rows[0]), "不再是圆角框");
+  assert.ok(!rows.some((row) => /[╭╰│╯]/.test(row)), "一行竖边都不留");
+  assert.ok(!rows.some((row) => /^─+$/.test(row)), "底下没有第二根线");
+});
+
+test("spinner 进线里：工作状态不多占一行", () => {
+  const { editor } = makeEditor();
+  assert.equal(editor.embedWorkingStatus, true, "不告诉 pi 嵌入，它会另起两行 Loader");
+  editor.setWorkingStatusIndicator({ renderInBorder: () => "⠹ Working" });
+  const rows = editor.render(120).map(plain);
+  assert.equal(rows.length, 2, "工作状态只改线上文字，不加行");
+  assert.match(rows[0], /^ ⠹ Working · 56a85f31/);
+});
+
+test("POWERLINE_COMPOSER_RULE=both 才多出下面那根线", () => {
+  process.env.POWERLINE_COMPOSER_RULE = "both";
+  try {
+    const rows = makeEditor().editor.render(80).map(plain);
+    assert.equal(rows.length, 3);
+    assert.equal(rows[2], "─".repeat(80));
+  } finally {
+    delete process.env.POWERLINE_COMPOSER_RULE;
+  }
+});
+
+test("输入框内部滚动时，上下都藏了几行写在同一根线上", () => {
+  const { editor } = makeEditor();
+  editor.setText(Array.from({ length: 20 }, (_, i) => `line ${i + 1}`).join("\n"));
+  const rows = editor.render(120).map(plain);
+  assert.equal(rows.length, 13, "1 根线 + 12 行可见输入（pi 的上限）");
+  assert.match(rows[0], /↑8/, "上面藏了 8 行");
+  assert.equal(rows.at(-1).trim(), "line 20");
+});
+
+test("跑着的那一轮，时间骑在 spinner 上，线上不再重复一个计时段", () => {
+  const { editor, fire } = makeEditor();
+  fire("message_start", { message: { role: "user" } });
+  editor.setWorkingStatusIndicator({ renderInBorder: () => "⠹ Working" });
+  const running = editor.render(120).map(plain);
+  assert.equal(running.length, 2, "时间只是 spinner 上的字，不加行");
+  assert.match(running[0], /^ ⠹ Working 0s · /, "同一个 token 里说清「在干活」和「干了多久」");
+  assert.match(running[0], / 350k\/1\.0M · . 53\.3 tok\/s ─+$| 350k\/1\.0M ─+$/, "后面不再有重复的计时段");
+
+  fire("agent_settled", {});
+  editor.setWorkingStatusIndicator(undefined);
+  const settled = editor.render(120).map(plain);
+  assert.ok(!settled[0].includes("Working"), "spinner 走了");
+  assert.match(settled[0], / 0s ─+$/, "耗时自己占一段，仍在线的尾部（图标跟着 Nerd Font 开关变，这里只认数字）");
 });

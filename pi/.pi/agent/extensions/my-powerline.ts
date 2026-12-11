@@ -1,5 +1,14 @@
 // Personal status-line and editor-chrome adaptation of nicobailon/pi-powerline-footer (MIT).
 // Only editor chrome, status display and fullscreen scroll steps change.
+//
+// Shape: one rule carries the status and the prompt hangs under it, with no
+// second rule and no side bars. Vertical space is the scarce axis (screens are
+// wide), and this is the thinnest chrome that still separates the composer from
+// the transcript: the rule on top, the prompt on the rows below it, and the
+// screen edge underneath. The working spinner is embedded in that rule because
+// pi's dock otherwise spends two more rows on it (a blank one plus the spinner),
+// and the round clock rides on that spinner: one token answers both "is it
+// alive" and "how long".
 import { basename } from "node:path";
 import {
   CustomEditor,
@@ -17,26 +26,18 @@ import {
 const WIDGET = "my-powerline-status"; // Remove the previous version’s widget on reload.
 const RESET = "\x1b[0m";
 // Restore the original Nerd Font icons; allow a plain fallback if needed.
-const icon =
-  process.env.POWERLINE_NERD_FONTS === "0"
-    ? {
-        pi: "π",
-        model: "",
-        folder: "▱",
-        context: "◫",
-        speed: "~",
-        turn: "◷",
-        sep: "❯",
-      }
-    : {
-        pi: "\uE22C",
-        model: "\uEC19",
-        folder: "\uF115",
-        context: "\uF1C0",
-        speed: "\uF0E7",
-        turn: "\uF017",
-        sep: "\uE0B1",
-      };
+const icon = process.env.POWERLINE_NERD_FONTS === "0"
+  ? { pi: "π", model: "", folder: "▱", context: "◫", speed: "~", turn: "◷" }
+  : { pi: "\uE22C", model: "\uEC19", folder: "\uF115", context: "\uF1C0", speed: "\uF0E7", turn: "\uF017" };
+// The rule itself, and the quiet separator between segments of one cluster.
+const RULE = "#215477";
+const SEP = () => ` ${color("#6c6c6c", "·")} `;
+// The status indicator rides in the rule only if pi is told to embed it;
+// otherwise pi parks its two-row Loader above the editor.
+// `both` adds a second rule under the prompt — the look before this version. It
+// costs one row and buys nothing back, so it is an escape hatch, not the
+// default: the screen edge is the second line.
+const FOOTER_RULE = () => process.env.POWERLINE_COMPOSER_RULE === "both";
 // Fullscreen transcript hint. The stock one is a selected-bg pill reading
 // "↓ Jump to latest message · Ctrl+End" pinned to the last transcript row;
 // a single dim glyph (or nothing) is enough once scrolling hides the composer.
@@ -59,15 +60,16 @@ const TURN = process.env.POWERLINE_TURN !== "0";
 // Dropped left to right on a narrow terminal; the round timer outlives the rest
 // because it is the number that is expensive to reconstruct after the fact.
 const TRIM_ORDER = ["folder", "model", "speed", "session", "turn"] as const;
+// `context` is deliberately outside the trim list: it is the segment worth
+// keeping when the terminal is narrow. The embedded working / retry / compaction
+// indicator is outside it too: that is the only thing answering "is it alive".
+type SegmentKey = (typeof TRIM_ORDER)[number] | "context" | "indicator" | "scroll";
 // The session list a blank-prompt `←` opens. `agents` is pi-session-archive's
 // vim-like agent view (archive, live state, new session); an extension command
 // is the only handle on it, so it is dispatched as text rather than through an
 // app action handler. Empty string, or the command missing, falls back to the
 // native `/resume` picker.
 const SESSION_VIEW_COMMAND = process.env.POWERLINE_SESSIONS_COMMAND ?? "agents";
-// `context` is deliberately outside the trim list: it is the segment worth
-// keeping when the terminal is narrow.
-type SegmentKey = (typeof TRIM_ORDER)[number] | "context";
 
 // Fullscreen renderer surface we touch. The getters are public on TuiAltScreen,
 // and the object handed to the editor/footer factories is a proxy over the live
@@ -292,9 +294,8 @@ export type ComposerVisibilityState = {
 /**
  * The dock's minimum height for the editor: zero while collapsed, otherwise
  * never more rows than the editor actually paints. pi hard-codes `minSize: 3`
- * (`chat-viewport.js`), but this editor folds the bottom border into the last
- * input row, so a one-line composer renders two rows — the unclamped minimum
- * leaves a blank row below it.
+ * (`chat-viewport.js`), but this editor paints one rule plus the prompt, so an
+ * empty composer is two rows — the unclamped minimum leaves a blank row below.
  */
 export function composerMinSize(
   hidden: boolean,
@@ -303,6 +304,51 @@ export function composerMinSize(
 ): number {
   if (hidden) return 0;
   return Math.min(original ?? 0, renderedRows);
+}
+
+export type RulePart = { key: SegmentKey; text: string };
+
+export type RuleOptions = {
+  /** Colored separator between two segments. */
+  sep: string;
+  /** Paints the rule that follows the text. */
+  fill: (text: string) => string;
+  /** Columns of rule kept before segments start giving way. */
+  minGap?: number;
+};
+
+/**
+ * Lay out the status rule as one left-aligned run of segments with the rule
+ * filling whatever is left of the row.
+ *
+ * Everything sits on the left on purpose. Right-aligning the live counters was
+ * tried and rejected: on a wide screen that is two anchors at opposite edges,
+ * and reading "what model, how fast, how long" cost a saccade across the whole
+ * terminal. One anchor at the start of the line is the cheap one; the tail
+ * numbers moving their own width around costs nothing because nothing follows
+ * them.
+ *
+ * While the line does not fit, segments give way in TRIM_ORDER and the rule
+ * keeps at least `minGap` columns; when even that fails (a terminal narrower
+ * than one segment) the line is truncated.
+ */
+export function composeRule(parts: RulePart[], width: number, options: RuleOptions): string {
+  const minGap = options.minGap ?? 4;
+  const kept = parts.map((part) => ({ ...part }));
+  const body = () => kept.filter((part) => part.text).map((part) => part.text).join(options.sep);
+  const fits = () => visibleWidth(body()) + (body() ? 1 : 0) + minGap <= width;
+
+  for (const key of TRIM_ORDER) {
+    if (fits()) break;
+    for (const part of kept) if (part.key === key) part.text = "";
+  }
+
+  const text = body();
+  if (!text) return options.fill("─".repeat(Math.max(0, width)));
+  const line = ` ${text} `;
+  const room = width - visibleWidth(line);
+  if (room < minGap) return truncateToWidth(line, Math.max(0, width), "…");
+  return line + options.fill("─".repeat(room));
 }
 
 /**
@@ -448,27 +494,76 @@ export default function (pi: ExtensionAPI) {
     // hex chars is the shortest token tmux-fingers will pick up.
     sessionTag = ctx.sessionManager.getSessionId().slice(-8) || icon.pi;
 
-    // The status line is rendered in the editor's top border below.
+    // The status rule is the editor's top border (see renderTopBorder below).
     // Hide Pi's separate native footer to avoid a second status line.
     ctx.ui.setFooter(() => ({ render: () => [], invalidate() {} }));
 
     ctx.ui.setWidget(WIDGET, undefined);
     ctx.ui.setEditorComponent((tui, theme, kb) => {
       redraw = () => tui.requestRender();
-      return new (class extends CustomEditor {
-        private bottomLine = "";
+      return new class extends CustomEditor {
+        // Rows the base editor hid above / below the visible prompt. The two
+        // rules that used to report them are one rule now, so they are reported
+        // side by side on it.
+        private hiddenAbove = 0;
+        private hiddenBelow = 0;
         private visibleInputRows = 1;
 
-        protected override renderTopBorder(
-          width: number,
-          hiddenLineCount: number,
-        ): string {
-          if (!active || width < 12) return color("#215477", "─".repeat(width));
-          const contentWidth = width;
-          const parts: { key: SegmentKey; text: string }[] = [];
-          const add = (key: SegmentKey, text: string) =>
-            parts.push({ key, text });
-          add("session", color("#febc38", sessionTag || icon.pi));
+        /**
+         * The status indicator pi would otherwise park in a dock row above the
+         * editor (see the `embedWorkingStatus` option at the bottom of this
+         * factory). Private on CustomEditor, but the setter is the public handle
+         * on it, so a cast is all it takes to read it back.
+         */
+        private statusIndicator(): { renderInBorder(width: number): string } | undefined {
+          return (this as unknown as {
+            workingStatusIndicator?: { renderInBorder(width: number): string };
+          }).workingStatusIndicator;
+        }
+
+        /**
+         * The rule is rebuilt in render(): the marker for prompt rows hidden
+         * *below* is only known once the base editor has laid the prompt out. The
+         * border hooks just record what they are told.
+         */
+        protected override renderTopBorder(_width: number, hiddenLineCount: number): string {
+          this.hiddenAbove = hiddenLineCount;
+          return "";
+        }
+
+        protected override renderBottomBorder(_width: number, hiddenLineCount: number): string {
+          this.hiddenBelow = hiddenLineCount;
+          return "";
+        }
+
+        /**
+         * One left-anchored run: identity first, live counters last, then the
+         * rule that separates the composer from the transcript.
+         *
+         * The spinner rides in this rule instead of pi's dock row above the
+         * editor: that row is a `Loader`, which paints a blank line before the
+         * spinner, so the embedded form buys two rows of transcript back. The
+         * round clock rides on the spinner for the same reason in the other axis:
+         * "how long has this been going" is one question, so `⠹ Working 9m19s` is
+         * one token instead of two segments and a separator. The finished round
+         * keeps its own `⏲ 9m19s`, where the spinner no longer is.
+         */
+        private statusRule(width: number): string {
+          if (!active || width < 12) return color(RULE, "─".repeat(Math.max(0, width)));
+          const parts: RulePart[] = [];
+          const started = turnStartedAt;
+          const elapsed = started === undefined ? lastTurnMs : Date.now() - started;
+          const indicator = this.statusIndicator()?.renderInBorder(Math.max(1, Math.min(width - 2, 72)));
+          // Only a live round moves onto the spinner: a finished one keeps its own
+          // segment, because the spinner it would ride on is gone.
+          const clockOnSpinner = TURN && started !== undefined && elapsed !== undefined && Boolean(indicator);
+          if (indicator) {
+            const clock = clockOnSpinner && elapsed !== undefined
+              ? ` ${color("#999999", formatElapsed(elapsed))}`
+              : "";
+            parts.push({ key: "indicator", text: indicator + clock });
+          }
+          parts.push({ key: "session", text: color("#febc38", sessionTag || icon.pi) });
           const rawLevel = pi.getThinkingLevel();
           const label = modelLabel(
             active.model?.name ?? active.model?.id ?? "no-model",
@@ -484,14 +579,17 @@ export default function (pi: ExtensionAPI) {
               color("#808080", ":") +
               (hot ? rainbow(label.level) : color("#b281d6", label.level));
           }
-          add("model", modelText);
-          add(
-            "folder",
-            color(
-              "#00afaf",
-              `${icon.folder} ${basename(active.cwd) || active.cwd}`,
-            ),
-          );
+          parts.push({ key: "model", text: modelText });
+          parts.push({ key: "folder", text: color("#00afaf", `${icon.folder} ${basename(active.cwd) || active.cwd}`) });
+          const scroll = [
+            this.hiddenAbove ? `↑${this.hiddenAbove}` : "",
+            this.hiddenBelow ? `↓${this.hiddenBelow}` : "",
+          ].filter(Boolean).join(" ");
+          if (scroll) parts.push({ key: "scroll", text: color("#6c6c6c", scroll) });
+
+          // Live counters go last: their width changes every second, and nothing
+          // sits to their right, so the numbers may move without moving anything
+          // else.
           const usage = active.getContextUsage();
           const window = usage?.contextWindow ?? active.model?.contextWindow;
           if (window) {
@@ -503,56 +601,20 @@ export default function (pi: ExtensionAPI) {
                   ? "#febc38"
                   : "#999999";
             const used = usage?.tokens == null ? "?" : compact(usage.tokens);
-            add(
-              "context",
-              color(tint, `${icon.context} ${used}/${compact(window)}`),
-            );
+            parts.push({ key: "context", text: color(tint, `${icon.context} ${used}/${compact(window)}`) });
           }
-          if (TURN) {
-            const elapsed =
-              turnStartedAt === undefined
-                ? lastTurnMs
-                : Date.now() - turnStartedAt;
-            if (elapsed !== undefined) {
-              const tint = turnStartedAt === undefined ? "#6c6c6c" : "#89d281";
-              add(
-                "turn",
-                color(tint, `${icon.turn} ${formatElapsed(elapsed)}`),
-              );
-            }
+          if (TURN && elapsed !== undefined && !clockOnSpinner) {
+            const tint = started === undefined ? "#6c6c6c" : "#89d281";
+            parts.push({ key: "turn", text: color(tint, `${icon.turn} ${formatElapsed(elapsed)}`) });
           }
           if (SPEED) {
             const reading = speedReading(speed);
             if (reading) {
               const tint = reading.streaming ? "#999999" : "#6c6c6c";
-              add(
-                "speed",
-                color(tint, `${icon.speed} ${formatSpeed(reading.tps)}`),
-              );
+              parts.push({ key: "speed", text: color(tint, `${icon.speed} ${formatSpeed(reading.tps)}`) });
             }
           }
-          const separator = color("#808080", ` ${icon.sep} `);
-          const join = () =>
-            parts
-              .map((part) => part.text)
-              .filter(Boolean)
-              .join(separator);
-          // Drop optional segments in TRIM_ORDER until the line fits; the
-          // context segment is not in that list, so it always survives.
-          for (const key of TRIM_ORDER) {
-            if (visibleWidth(join()) + 1 <= contentWidth) break;
-            const segment = parts.find((part) => part.key === key);
-            if (segment) segment.text = "";
-          }
-          const line = ` ${join()}`;
-          const scroll = hiddenLineCount
-            ? color("#808080", ` ↑${hiddenLineCount}`)
-            : "";
-          const text = truncateToWidth(line + scroll, contentWidth, "…");
-          const tail = "─".repeat(
-            Math.max(0, contentWidth - visibleWidth(text)),
-          );
-          return text + color("#215477", tail);
+          return composeRule(parts, width, { sep: SEP(), fill: (text) => color(RULE, text) });
         }
 
         // Fullscreen only: while the transcript is scrolled away from the live
@@ -616,27 +678,18 @@ export default function (pi: ExtensionAPI) {
         }
 
         private renderComposer(width: number): string[] {
-          if (width < 4) return super.render(width);
           // The base editor still owns text wrapping, cursor, history and autocomplete.
-          const lines = super.render(width - 2);
-          const bottom = lines.indexOf(this.bottomLine, 1);
-          if (bottom < 0) return lines;
-          this.visibleInputRows = bottom - 1;
-          const edge = (s: string) => color("#215477", s);
-          return lines.flatMap((line, i) => {
-            if (i === 0) return [edge("╭") + line + edge("╮")];
-            if (i < bottom) {
-              const lastInputLine = i === bottom - 1;
-              return [
-                edge(lastInputLine ? "╰" : "│") +
-                  line +
-                  edge(lastInputLine ? "╯" : "│"),
-              ];
-            }
-            if (i === bottom) return []; // No separate bottom-border row.
-            // The autocomplete menu is outside the input box, but aligned with its text.
-            return [" " + line + " "];
-          });
+          const lines = super.render(width);
+          // Row 0 is the rule (rebuilt below, once the layout knows about rows
+          // hidden below), the next `renderedVisibleLineCount` rows are the
+          // prompt, the row after them is the bottom border we drop, and the rest
+          // is the autocomplete menu.
+          const rows = (this as unknown as { renderedVisibleLineCount: number }).renderedVisibleLineCount || 1;
+          const input = lines.slice(1, 1 + rows);
+          this.visibleInputRows = input.length;
+          const composer = [this.statusRule(width), ...input];
+          if (FOOTER_RULE()) composer.push(color(RULE, "─".repeat(Math.max(0, width))));
+          return [...composer, ...lines.slice(2 + rows)];
         }
 
         override render(width: number): string[] {
@@ -756,33 +809,26 @@ export default function (pi: ExtensionAPI) {
           super.insertTextAtCursor(text);
         }
 
-        protected override renderBottomBorder(
-          width: number,
-          hiddenLineCount: number,
-        ): string {
-          const label = hiddenLineCount ? ` ↓ ${hiddenLineCount} more ` : "";
-          this.bottomLine = color(
-            "#215477",
-            "─".repeat(Math.max(0, width - label.length)) + label,
-          );
-          return this.bottomLine;
-        }
-
         override handleMouse(event: TuiMouseEvent) {
           // While the composer is blanked out, stay out of the way: wheel events over
           // these rows must keep scrolling the transcript, and a click has nothing to
           // hit.
           if (this.composer.hidden) return undefined;
-          // Base Editor accounts for a bottom-border row; our render omits it.
+          // The base Editor counts a bottom-border row between the prompt and the
+          // autocomplete menu; this render omits it, so the menu sits one row
+          // higher than it thinks. No side bars, so x/width pass through.
           const autocompleteStart = this.visibleInputRows + 1;
           return super.handleMouse({
             ...event,
-            x: event.x - 1,
-            width: Math.max(1, event.width - 2),
             y: event.y >= autocompleteStart ? event.y + 1 : event.y,
           });
         }
-      })(tui, theme, kb);
+      }(tui, theme, kb, {
+        // Take the working spinner into the top border instead of letting pi put
+        // it in a dock row above the editor. That row is a Loader — a blank line
+        // plus the spinner line — and those two rows are the point of all this.
+        embedWorkingStatus: true,
+      });
     });
   });
 
