@@ -9,6 +9,7 @@ return {
     name = 'catppuccin',
     lazy = false,
     priority = 1000,
+    enabled = false,
     opts = {
       -- Only used to keep :set background consistent; config.theme picks the
       -- flavour itself because catppuccin does not watch 'background'.

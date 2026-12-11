@@ -213,3 +213,5 @@ function! s:Translate() range
 endfunction
 
 vnoremap <silent> <leader>tt :call <SID>Translate()<CR>
+
+colorscheme habamax
