@@ -1,7 +1,11 @@
 // Personal status-line and editor-chrome adaptation of nicobailon/pi-powerline-footer (MIT).
 // Only editor chrome, status display and fullscreen scroll steps change.
 import { basename } from "node:path";
-import { CustomEditor, type ExtensionAPI, type ExtensionContext } from "@earendil-works/pi-coding-agent";
+import {
+  CustomEditor,
+  type ExtensionAPI,
+  type ExtensionContext,
+} from "@earendil-works/pi-coding-agent";
 import {
   isKeyRelease,
   matchesKey,
@@ -13,9 +17,26 @@ import {
 const WIDGET = "my-powerline-status"; // Remove the previous version’s widget on reload.
 const RESET = "\x1b[0m";
 // Restore the original Nerd Font icons; allow a plain fallback if needed.
-const icon = process.env.POWERLINE_NERD_FONTS === "0"
-  ? { pi: "π", model: "", folder: "▱", context: "◫", speed: "~", turn: "◷", sep: "❯" }
-  : { pi: "\uE22C", model: "\uEC19", folder: "\uF115", context: "\uF1C0", speed: "\uF0E7", turn: "\uF017", sep: "\uE0B1" };
+const icon =
+  process.env.POWERLINE_NERD_FONTS === "0"
+    ? {
+        pi: "π",
+        model: "",
+        folder: "▱",
+        context: "◫",
+        speed: "~",
+        turn: "◷",
+        sep: "❯",
+      }
+    : {
+        pi: "\uE22C",
+        model: "\uEC19",
+        folder: "\uF115",
+        context: "\uF1C0",
+        speed: "\uF0E7",
+        turn: "\uF017",
+        sep: "\uE0B1",
+      };
 // Fullscreen transcript hint. The stock one is a selected-bg pill reading
 // "↓ Jump to latest message · Ctrl+End" pinned to the last transcript row;
 // a single dim glyph (or nothing) is enough once scrolling hides the composer.
@@ -90,8 +111,18 @@ function color(hex: string, text: string): string {
 }
 
 function rainbow(text: string): string {
-  const palette = ["#b281d6", "#d787af", "#febc38", "#e4c00f", "#89d281", "#00afaf", "#178fb9"];
-  return [...text].map((char, i) => color(palette[i % palette.length]!, char)).join("");
+  const palette = [
+    "#b281d6",
+    "#d787af",
+    "#febc38",
+    "#e4c00f",
+    "#89d281",
+    "#00afaf",
+    "#178fb9",
+  ];
+  return [...text]
+    .map((char, i) => color(palette[i % palette.length]!, char))
+    .join("");
 }
 
 /**
@@ -151,15 +182,23 @@ export function formatSpeed(tokensPerSecond: number): string {
 }
 
 /** Briefer effort labels; every other level speaks for itself. */
-export const LEVEL_SHORT: Record<string, string> = { minimal: "min", medium: "med" };
+export const LEVEL_SHORT: Record<string, string> = {
+  minimal: "min",
+  medium: "med",
+};
 
 /**
  * Model and effort as one token, `code-deepseek-orig:high`. Effort is dropped
  * at `off`: no reasoning needs no label. The model name is left whole — the id
  * already says what it is, and nothing here shortens it.
  */
-export function modelLabel(model: string, level: string): { model: string; level?: string } {
-  return level === "off" ? { model } : { model, level: LEVEL_SHORT[level] ?? level };
+export function modelLabel(
+  model: string,
+  level: string,
+): { model: string; level?: string } {
+  return level === "off"
+    ? { model }
+    : { model, level: LEVEL_SHORT[level] ?? level };
 }
 
 /** Seconds, then minutes with padded seconds, then hours with padded minutes. */
@@ -179,7 +218,13 @@ export function formatElapsed(ms: number): string {
  */
 export type SpeedTracker =
   | { phase: "idle"; startedAt: number }
-  | { phase: "streaming" | "done"; startedAt: number; at: number; estimate: number; actual: number };
+  | {
+      phase: "streaming" | "done";
+      startedAt: number;
+      at: number;
+      estimate: number;
+      actual: number;
+    };
 
 export type SpeedReading = { tps: number; streaming: boolean };
 
@@ -204,7 +249,11 @@ export function speedDelta(
   };
 }
 
-export function speedEnd(tracker: SpeedTracker, at: number, actual: number): SpeedTracker {
+export function speedEnd(
+  tracker: SpeedTracker,
+  at: number,
+  actual: number,
+): SpeedTracker {
   // No delta ever arrived: there is no sample, and any tokens the provider
   // reports for an empty response describe nothing worth a rate.
   if (tracker.phase === "idle") return tracker;
@@ -222,13 +271,17 @@ export function speedEnd(tracker: SpeedTracker, at: number, actual: number): Spe
 /** Reading for the status line, or undefined when the sample cannot support one. */
 export function speedReading(tracker: SpeedTracker): SpeedReading | undefined {
   if (tracker.phase === "idle") return undefined;
-  const tokens = tracker.phase === "done" && tracker.actual > 0
-    ? tracker.actual
-    : Math.max(tracker.estimate, tracker.actual);
+  const tokens =
+    tracker.phase === "done" && tracker.actual > 0
+      ? tracker.actual
+      : Math.max(tracker.estimate, tracker.actual);
   const elapsed = tracker.at - tracker.startedAt;
   if (tokens <= 0 || elapsed <= 0) return undefined;
   if (tokens < SPEED_MIN_TOKENS || elapsed < SPEED_MIN_MS) return undefined;
-  return { tps: (tokens * 1000) / elapsed, streaming: tracker.phase === "streaming" };
+  return {
+    tps: (tokens * 1000) / elapsed,
+    streaming: tracker.phase === "streaming",
+  };
 }
 
 export type ComposerVisibilityState = {
@@ -301,15 +354,26 @@ export function stepComposerVisibility(
  */
 export type StackEntryLike = { component: unknown; minSize?: number };
 export type StackLike = { entries?: StackEntryLike[] };
-export type LayoutBoxLike = { component?: StackLike; children?: LayoutBoxLike[] };
+export type LayoutBoxLike = {
+  component?: StackLike;
+  children?: LayoutBoxLike[];
+};
 export type LayoutFrameLike = { root?: LayoutBoxLike };
 
 /** Whether `component` is `editor` or wraps it (pi puts the editor in a Container). */
-export function wrapsEditor(component: unknown, editor: unknown, depth = 0): boolean {
+export function wrapsEditor(
+  component: unknown,
+  editor: unknown,
+  depth = 0,
+): boolean {
   if (component === editor) return true;
   if (depth > 8) return false;
-  const children = (component as { children?: unknown[] } | undefined)?.children;
-  return Array.isArray(children) && children.some((child) => wrapsEditor(child, editor, depth + 1));
+  const children = (component as { children?: unknown[] } | undefined)
+    ?.children;
+  return (
+    Array.isArray(children) &&
+    children.some((child) => wrapsEditor(child, editor, depth + 1))
+  );
 }
 
 /**
@@ -322,7 +386,9 @@ export function findDockEntry(
   root: LayoutBoxLike | undefined,
   editor: unknown,
 ): { stack: StackLike; entry: StackEntryLike } | undefined {
-  const search = (box: LayoutBoxLike): { stack: StackLike; entry: StackEntryLike } | undefined => {
+  const search = (
+    box: LayoutBoxLike,
+  ): { stack: StackLike; entry: StackEntryLike } | undefined => {
     // Deeper wins: the root stack also wraps the editor through the dock.
     for (const child of box.children ?? []) {
       const deeper = search(child);
@@ -330,7 +396,9 @@ export function findDockEntry(
     }
     const stack = box.component;
     if (!stack?.entries) return undefined;
-    const entry = stack.entries.find((candidate) => wrapsEditor(candidate.component, editor));
+    const entry = stack.entries.find((candidate) =>
+      wrapsEditor(candidate.component, editor),
+    );
     return entry ? { stack, entry } : undefined;
   };
   return root ? search(root) : undefined;
@@ -387,52 +455,88 @@ export default function (pi: ExtensionAPI) {
     ctx.ui.setWidget(WIDGET, undefined);
     ctx.ui.setEditorComponent((tui, theme, kb) => {
       redraw = () => tui.requestRender();
-      return new class extends CustomEditor {
+      return new (class extends CustomEditor {
         private bottomLine = "";
         private visibleInputRows = 1;
 
-        protected override renderTopBorder(width: number, hiddenLineCount: number): string {
+        protected override renderTopBorder(
+          width: number,
+          hiddenLineCount: number,
+        ): string {
           if (!active || width < 12) return color("#215477", "─".repeat(width));
           const contentWidth = width;
           const parts: { key: SegmentKey; text: string }[] = [];
-          const add = (key: SegmentKey, text: string) => parts.push({ key, text });
+          const add = (key: SegmentKey, text: string) =>
+            parts.push({ key, text });
           add("session", color("#febc38", sessionTag || icon.pi));
           const rawLevel = pi.getThinkingLevel();
-          const label = modelLabel(active.model?.name ?? active.model?.id ?? "no-model", rawLevel);
+          const label = modelLabel(
+            active.model?.name ?? active.model?.id ?? "no-model",
+            rawLevel,
+          );
           let modelText = `${icon.model ? icon.model + " " : ""}${color("#d787af", label.model)}`;
           if (label.level) {
             // Effort rides on the model: same token, one more colon instead of a
             // whole segment and separator.
-            const hot = rawLevel === "high" || rawLevel === "xhigh" || rawLevel === "max";
-            modelText += color("#808080", ":") + (hot ? rainbow(label.level) : color("#b281d6", label.level));
+            const hot =
+              rawLevel === "high" || rawLevel === "xhigh" || rawLevel === "max";
+            modelText +=
+              color("#808080", ":") +
+              (hot ? rainbow(label.level) : color("#b281d6", label.level));
           }
           add("model", modelText);
-          add("folder", color("#00afaf", `${icon.folder} ${basename(active.cwd) || active.cwd}`));
+          add(
+            "folder",
+            color(
+              "#00afaf",
+              `${icon.folder} ${basename(active.cwd) || active.cwd}`,
+            ),
+          );
           const usage = active.getContextUsage();
           const window = usage?.contextWindow ?? active.model?.contextWindow;
           if (window) {
             const percent = usage?.percent;
-            const tint = percent !== null && percent !== undefined && percent > 90 ? "#e06060"
-              : percent !== null && percent !== undefined && percent > 70 ? "#febc38" : "#999999";
+            const tint =
+              percent !== null && percent !== undefined && percent > 90
+                ? "#e06060"
+                : percent !== null && percent !== undefined && percent > 70
+                  ? "#febc38"
+                  : "#999999";
             const used = usage?.tokens == null ? "?" : compact(usage.tokens);
-            add("context", color(tint, `${icon.context} ${used}/${compact(window)}`));
+            add(
+              "context",
+              color(tint, `${icon.context} ${used}/${compact(window)}`),
+            );
           }
           if (TURN) {
-            const elapsed = turnStartedAt === undefined ? lastTurnMs : Date.now() - turnStartedAt;
+            const elapsed =
+              turnStartedAt === undefined
+                ? lastTurnMs
+                : Date.now() - turnStartedAt;
             if (elapsed !== undefined) {
               const tint = turnStartedAt === undefined ? "#6c6c6c" : "#89d281";
-              add("turn", color(tint, `${icon.turn} ${formatElapsed(elapsed)}`));
+              add(
+                "turn",
+                color(tint, `${icon.turn} ${formatElapsed(elapsed)}`),
+              );
             }
           }
           if (SPEED) {
             const reading = speedReading(speed);
             if (reading) {
               const tint = reading.streaming ? "#999999" : "#6c6c6c";
-              add("speed", color(tint, `${icon.speed} ${formatSpeed(reading.tps)}`));
+              add(
+                "speed",
+                color(tint, `${icon.speed} ${formatSpeed(reading.tps)}`),
+              );
             }
           }
           const separator = color("#808080", ` ${icon.sep} `);
-          const join = () => parts.map((part) => part.text).filter(Boolean).join(separator);
+          const join = () =>
+            parts
+              .map((part) => part.text)
+              .filter(Boolean)
+              .join(separator);
           // Drop optional segments in TRIM_ORDER until the line fits; the
           // context segment is not in that list, so it always survives.
           for (const key of TRIM_ORDER) {
@@ -441,21 +545,31 @@ export default function (pi: ExtensionAPI) {
             if (segment) segment.text = "";
           }
           const line = ` ${join()}`;
-          const scroll = hiddenLineCount ? color("#808080", ` ↑${hiddenLineCount}`) : "";
+          const scroll = hiddenLineCount
+            ? color("#808080", ` ↑${hiddenLineCount}`)
+            : "";
           const text = truncateToWidth(line + scroll, contentWidth, "…");
-          const tail = "─".repeat(Math.max(0, contentWidth - visibleWidth(text)));
+          const tail = "─".repeat(
+            Math.max(0, contentWidth - visibleWidth(text)),
+          );
           return text + color("#215477", tail);
         }
 
         // Fullscreen only: while the transcript is scrolled away from the live
         // end, give the composer's rows back to the transcript and bring them
         // back on the next keystroke.
-        private composer: ComposerVisibilityState = { hidden: false, lastViewportTop: -1 };
+        private composer: ComposerVisibilityState = {
+          hidden: false,
+          lastViewportTop: -1,
+        };
 
         private showComposer(): void {
           if (!this.composer.hidden) return;
           const view = (tui as AltScreenChrome).getPrimaryScrollView?.();
-          this.composer = { hidden: false, lastViewportTop: view?.scrollTop ?? this.composer.lastViewportTop };
+          this.composer = {
+            hidden: false,
+            lastViewportTop: view?.scrollTop ?? this.composer.lastViewportTop,
+          };
         }
 
         private scrollView(): ScrollViewLike | undefined {
@@ -473,9 +587,17 @@ export default function (pi: ExtensionAPI) {
          * Returns whether the dock was found: without it the rows would only go
          * blank, so the caller keeps the composer.
          */
-        private applyDockMinSize(hidden: boolean, renderedRows: number): boolean {
-          if (!this.dockEntry || !this.dockStack?.entries?.includes(this.dockEntry)) {
-            const layout = (tui as unknown as { currentLayout?: LayoutFrameLike }).currentLayout;
+        private applyDockMinSize(
+          hidden: boolean,
+          renderedRows: number,
+        ): boolean {
+          if (
+            !this.dockEntry ||
+            !this.dockStack?.entries?.includes(this.dockEntry)
+          ) {
+            const layout = (
+              tui as unknown as { currentLayout?: LayoutFrameLike }
+            ).currentLayout;
             const found = findDockEntry(layout?.root, this);
             this.dockStack = found?.stack;
             this.dockEntry = found?.entry;
@@ -485,7 +607,11 @@ export default function (pi: ExtensionAPI) {
             }
           }
           if (!this.dockEntry) return false;
-          this.dockEntry.minSize = composerMinSize(hidden, renderedRows, this.dockOriginalMinSize);
+          this.dockEntry.minSize = composerMinSize(
+            hidden,
+            renderedRows,
+            this.dockOriginalMinSize,
+          );
           return true;
         }
 
@@ -501,7 +627,11 @@ export default function (pi: ExtensionAPI) {
             if (i === 0) return [edge("╭") + line + edge("╮")];
             if (i < bottom) {
               const lastInputLine = i === bottom - 1;
-              return [edge(lastInputLine ? "╰" : "│") + line + edge(lastInputLine ? "╯" : "│")];
+              return [
+                edge(lastInputLine ? "╰" : "│") +
+                  line +
+                  edge(lastInputLine ? "╯" : "│"),
+              ];
             }
             if (i === bottom) return []; // No separate bottom-border row.
             // The autocomplete menu is outside the input box, but aligned with its text.
@@ -512,11 +642,17 @@ export default function (pi: ExtensionAPI) {
         override render(width: number): string[] {
           const lines = this.renderComposer(width);
           const view = this.scrollView();
-          if (view) this.composer = stepComposerVisibility(this.composer, view, lines.length);
+          if (view)
+            this.composer = stepComposerVisibility(
+              this.composer,
+              view,
+              lines.length,
+            );
           else this.composer.hidden = false;
 
           // Without the dock, collapsing would only paint the rows blank.
-          if (this.composer.hidden && !this.applyDockMinSize(true, 0)) this.composer.hidden = false;
+          if (this.composer.hidden && !this.applyDockMinSize(true, 0))
+            this.composer.hidden = false;
           if (!this.composer.hidden) this.applyDockMinSize(false, lines.length);
           patchScrollHint(tui);
           // No placeholder rows: the transcript grows by exactly these rows, so
@@ -535,7 +671,9 @@ export default function (pi: ExtensionAPI) {
           if (!name) return false;
           let registered = false;
           try {
-            registered = pi.getCommands().some((command) => command.name === name);
+            registered = pi
+              .getCommands()
+              .some((command) => command.name === name);
           } catch {
             return false; // Runtime torn down; leave the key alone.
           }
@@ -557,10 +695,22 @@ export default function (pi: ExtensionAPI) {
           // （原生 /resume）。扩展命令没有 app action，只能按命令文本提交。
           if (
             !isKeyRelease(data) &&
-            blankLineOpensSessions(data, this.getText(), this.isShowingAutocomplete())
+            blankLineOpensSessions(
+              data,
+              this.getText(),
+              this.isShowingAutocomplete(),
+            )
           ) {
-            this.showComposer();
-            if (this.submitCommand(SESSION_VIEW_COMMAND)) return;
+            // 装了 pi-session-archive 就用它的 /agents 视图（归档 + 会话列表）。
+            // 走 sendUserMessage + expandPromptTemplates 而不是直接调 UI：
+            // 只有命令上下文才有 switchSession，而展开扩展命令不会触发一轮模型调用。
+            if (pi.getCommands().some((command) => command.name === "agents")) {
+              this.showComposer();
+              void Promise.resolve(
+                pi.sendUserMessage("/agents", { expandPromptTemplates: true }),
+              ).catch(() => {});
+              return;
+            }
             const openResume = this.actionHandlers.get("app.session.resume");
             if (openResume) {
               openResume();
@@ -585,7 +735,8 @@ export default function (pi: ExtensionAPI) {
          */
         private scrollViewByKey(data: string): boolean {
           const alt = tui as AltScreenChrome;
-          if (!isAltScreen(tui) || !alt.scrollBy || isKeyRelease(data)) return false;
+          if (!isAltScreen(tui) || !alt.scrollBy || isKeyRelease(data))
+            return false;
           for (const [key, lines] of [
             ["shift+up", -SCROLL_LINES],
             ["ctrl+p", -SCROLL_LINES],
@@ -605,9 +756,15 @@ export default function (pi: ExtensionAPI) {
           super.insertTextAtCursor(text);
         }
 
-        protected override renderBottomBorder(width: number, hiddenLineCount: number): string {
+        protected override renderBottomBorder(
+          width: number,
+          hiddenLineCount: number,
+        ): string {
           const label = hiddenLineCount ? ` ↓ ${hiddenLineCount} more ` : "";
-          this.bottomLine = color("#215477", "─".repeat(Math.max(0, width - label.length)) + label);
+          this.bottomLine = color(
+            "#215477",
+            "─".repeat(Math.max(0, width - label.length)) + label,
+          );
           return this.bottomLine;
         }
 
@@ -619,11 +776,13 @@ export default function (pi: ExtensionAPI) {
           // Base Editor accounts for a bottom-border row; our render omits it.
           const autocompleteStart = this.visibleInputRows + 1;
           return super.handleMouse({
-            ...event, x: event.x - 1, width: Math.max(1, event.width - 2),
+            ...event,
+            x: event.x - 1,
+            width: Math.max(1, event.width - 2),
             y: event.y >= autocompleteStart ? event.y + 1 : event.y,
           });
         }
-      }(tui, theme, kb);
+      })(tui, theme, kb);
     });
   });
 
@@ -650,7 +809,9 @@ export default function (pi: ExtensionAPI) {
     pi.on("message_update", (event) => {
       const update = event.assistantMessageEvent;
       const delta =
-        update.type === "text_delta" || update.type === "thinking_delta" || update.type === "toolcall_delta"
+        update.type === "text_delta" ||
+        update.type === "thinking_delta" ||
+        update.type === "toolcall_delta"
           ? update.delta
           : undefined;
       if (delta === undefined) return;
@@ -660,7 +821,12 @@ export default function (pi: ExtensionAPI) {
       }
       // `usage.output` reaches us mid-stream on Anthropic and only on the last
       // chunk elsewhere; speedReading prefers it as soon as it exceeds the estimate.
-      speed = speedDelta(speed, delta, Date.now(), event.message.usage?.output ?? 0);
+      speed = speedDelta(
+        speed,
+        delta,
+        Date.now(),
+        event.message.usage?.output ?? 0,
+      );
       redraw?.();
     });
 
