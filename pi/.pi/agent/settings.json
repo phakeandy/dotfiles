@@ -7,7 +7,7 @@
     "npm:pi-context-view",
     "git:github.com/phakeandy/pi-job",
     "git:github.com/ferologics/pi-notify",
-    "../../workspace/personal__ptmux",
+    // "../../workspace/personal__ptmux",
     "git:github.com/ferologics/pi-notify",
     "git:github.com/phakeandy/pi-session-archive"
   ],
@@ -20,9 +20,7 @@
     "{\"source\":\"git:github.com/phakeandy/pi-session-archive\",\"scope\":\"user\"}": "1.0.0"
   },
   "editorPaddingX": 1,
-  "extensions": [
-    "-extensions/herdr-agent-state.ts"
-  ],
+  "extensions": ["-extensions/herdr-agent-state.ts"],
   "treeFilterMode": "no-tools",
   "fullscreenWheelScrollLines": "auto",
   "tuiMode": "fullscreen"
