@@ -8,7 +8,11 @@ local is_macos = wezterm.target_triple:find("darwin") ~= nil
 local is_linux = not is_windows and not is_macos
 
 -- Appearance
-config.color_scheme = "Catppuccin Mocha"
+-- wezterm 已经不常用了，跟着 neovim 一起走 gruvbox；下面是旧的方案，想换回去
+-- 把对应的一行解开注释即可（"Catppuccin Mocha" 是更早的默认值）。
+config.color_scheme = "GruvboxDark"
+-- config.color_scheme = "Tango"
+-- config.color_scheme = "Catppuccin Mocha"
 config.window_decorations = "TITLE | RESIZE"
 config.adjust_window_size_when_changing_font_size = false
 config.hide_mouse_cursor_when_typing = true
@@ -26,9 +30,11 @@ config.tab_max_width = 50
 
 -- Font
 -- Windows 上是 Noto Sans SC，Linux 上可能是 Noto Sans CJK SC
-config.font = wezterm.font_with_fallback({ "Iosevka Nerd Font Mono", "Noto Sans SC", "Noto Sans CJK SC" })
+config.font =
+	wezterm.font_with_fallback({ "Maple Mono NF CN", "Iosevka Nerd Font Mono", "Noto Sans SC", "Noto Sans CJK SC" })
+-- wezterm.font_with_fallback({ "Iosevka Nerd Font Mono", "Noto Sans SC", "Noto Sans CJK SC" })
 config.font_size = is_windows and 16 or 12
-config.line_height = 0.9 -- ghostty: adjust-cell-height = -10%
+-- config.line_height = 0.9 -- ghostty: adjust-cell-height = -10%
 -- 关掉连字
 config.harfbuzz_features = { "calt=0", "liga=0", "dlig=0" }
 

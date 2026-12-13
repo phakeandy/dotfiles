@@ -453,7 +453,7 @@
   config:
     provider: deepseek-official
     model: deepseek-flash
-    reasoningEffort: low
+    reasoningEffort: high
 - id: locale
   name: "@deepseek-ai/dsh-client-locale"
   config:

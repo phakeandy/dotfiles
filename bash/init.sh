@@ -67,8 +67,10 @@ fi
 
 if [[ -x "$(command -v fzf)" ]]; then
     eval "$(fzf --bash)"
-    # Tokyo Night Day (light) palette, mirroring zsh/.config/zsh/init.zsh.
-    FZF_THEME="--color=fg:#3760bf,fg+:#2e7de9,hl:#188092,hl+:#d20065,bg+:#b7c1e3,info:#8990b3,prompt:#188092,pointer:#d20065,marker:#d20065,spinner:#d20065,header:#b15c00,border:#4094a3,label:#d20065,separator:#b15c00,scrollbar:#4094a3,query:#3760bf"
+    # Gruvbox palette, mirroring zsh/.config/zsh/init.zsh.
+    FZF_THEME="--color=bg+:#3c3836,bg:#282828,spinner:#fabd2f,hl:#fb4934,fg:#ebdbb2,header:#fb4934,info:#83a598,pointer:#fabd2f,marker:#b8bb26,fg+:#ebdbb2,prompt:#8ec07c,hl+:#fb4934,selected-bg:#504945,border:#665c54,label:#ebdbb2"
+    # Tokyo Night Day (light) palette, 想换回去把上面一行注释掉、解开下面这行
+    # FZF_THEME="--color=fg:#3760bf,fg+:#2e7de9,hl:#188092,hl+:#d20065,bg+:#b7c1e3,info:#8990b3,prompt:#188092,pointer:#d20065,marker:#d20065,spinner:#d20065,header:#b15c00,border:#4094a3,label:#d20065,separator:#b15c00,scrollbar:#4094a3,query:#3760bf"
     export FZF_DEFAULT_OPTS="--height 50% --layout=reverse $FZF_THEME --bind ctrl-j:accept,ctrl-k:kill-line,pgup:half-page-up,pgdn:half-page-down,alt-<:first,alt->:last"
 fi
 

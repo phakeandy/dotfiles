@@ -23,14 +23,16 @@ editing it either restart the server (`tmux kill-server`) or reload it:
 
 ## Theme
 
-Colours are Catppuccin and live in `themes/<flavour>.conf`, one palette file
-per flavour (currently `latte` and `mocha`). Each file holds style options only;
-the formats (`status-left`, `window-status-format`, lengths) stay in
-`tmux.conf`, so adding a flavour means copying a file and changing hex values.
+Colours live in `themes/<flavour>.conf`, one palette file per flavour
+(currently `gruvbox`, `latte` and `mocha`; gruvbox is the active one, the two
+Catppuccin palettes are kept so `theme mocha` / `theme latte` still switch
+back). Each file holds style options only; the formats (`status-left`,
+`window-status-format`, lengths) stay in `tmux.conf`, so adding a flavour means
+copying a file and changing hex values.
 
 Switching is one command, and it is the same one tmux's `prefix + T` menu runs:
 
-    theme mocha
+    theme gruvbox
     theme            # show the current flavour and the available ones
 
 The script is `bin/bin/theme`. It writes the flavour to

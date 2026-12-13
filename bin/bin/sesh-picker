@@ -16,17 +16,17 @@ FD=$(command -v fd || command -v fdfind || true)
 
 sel=$(
   sesh list --icons -d -c -t -T -z |
-    # https://github.com/catppuccin/fzf/blob/main/themes/catppuccin-fzf-mocha.sh
+    # Gruvbox（跟 neovim / tmux / fzf 的主题一致）
     fzf \
       --ansi --no-sort \
       --border-label ' sesh ' \
       --prompt '⚡  ' \
       --header ' ^a all  ^t tmux  ^g configs  ^x zoxide  ^f find  ^d kill' \
-      --color=bg+:#313244,bg:#1E1E2E,spinner:#F5E0DC,hl:#F38BA8 \
-      --color=fg:#CDD6F4,header:#F38BA8,info:#CBA6F7,pointer:#F5E0DC \
-      --color=marker:#B4BEFE,fg+:#CDD6F4,prompt:#CBA6F7,hl+:#F38BA8 \
-      --color=selected-bg:#45475A \
-      --color=border:#6C7086,label:#CDD6F4 \
+      --color=bg+:#3c3836,bg:#282828,spinner:#fabd2f,hl:#fb4934 \
+      --color=fg:#ebdbb2,header:#fb4934,info:#83a598,pointer:#fabd2f \
+      --color=marker:#b8bb26,fg+:#ebdbb2,prompt:#8ec07c,hl+:#fb4934 \
+      --color=selected-bg:#504945 \
+      --color=border:#665c54,label:#ebdbb2 \
       --bind 'tab:down,btab:up' \
       --bind 'ctrl-a:change-prompt(⚡  )+reload(sesh list --icons -d -c -t -T -z)' \
       --bind 'ctrl-t:change-prompt(🪟  )+reload(sesh list --icons -d -t)' \
@@ -37,6 +37,14 @@ sel=$(
       --preview-window 'right:55%:wrap' \
       --preview 'sesh preview --watch {2..}'
 ) || exit 0
+
+# Catppuccin Mocha，想换回去把上面的 --color= 行换成这些：
+#   https://github.com/catppuccin/fzf/blob/main/themes/catppuccin-fzf-mocha.sh
+#   --color=bg+:#313244,bg:#1E1E2E,spinner:#F5E0DC,hl:#F38BA8
+#   --color=fg:#CDD6F4,header:#F38BA8,info:#CBA6F7,pointer:#F5E0DC
+#   --color=marker:#B4BEFE,fg+:#CDD6F4,prompt:#CBA6F7,hl+:#F38BA8
+#   --color=selected-bg:#45475A
+#   --color=border:#6C7086,label:#CDD6F4
 
 [ -z "$sel" ] && exit 0
 

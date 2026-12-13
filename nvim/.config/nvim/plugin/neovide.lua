@@ -11,10 +11,12 @@ if not vim.g.neovide then return end
 -- （KDE 用服务端装饰，这一项只在支持 CSD 的 Wayland 桌面上有效。）
 vim.g.neovide_theme = vim.g.theme_flavour == 'latte' and 'light' or 'dark'
 
--- 字体：拉丁字母用和终端一致的 Iosevka，中文和图标由 Maple Mono NF CN 兜底。
+-- 字体：Maple Mono NF CN 自带拉丁、中文和图标，缺字形时退回 Iosevka。
+-- 原来是 Iosevka 在前，想换回去把下面两行对调即可。
 -- 缩放只改 :h 后面的字号，不动窗口布局（scale_factor 那种整体放大会连
 -- 边距一起缩放，字号缩放才是编辑器的手感）。
-local FONTS = 'Iosevka Nerd Font Mono,Maple Mono NF CN'
+local FONTS = 'Maple Mono NF CN,Iosevka Nerd Font Mono'
+-- local FONTS = 'Iosevka Nerd Font Mono,Maple Mono NF CN'
 local DEFAULT_SIZE = 15
 local font_size = DEFAULT_SIZE
 

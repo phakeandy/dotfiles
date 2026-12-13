@@ -1,5 +1,5 @@
 {
-  "lastChangelogVersion": "1.5.2",
+  "lastChangelogVersion": "1.10.0",
   "hideThinkingBlock": true,
   "packages": [
     "npm:pi-web-access",
@@ -16,10 +16,13 @@
   "extensionChangelogVersions": {
     "{\"source\":\"npm:pi-web-access\",\"scope\":\"user\"}": "0.45.0",
     "{\"source\":\"npm:pi-context-view\",\"scope\":\"user\"}": "0.8.4",
-    "{\"source\":\"../../git/github.com/phakeandy/pi-session-archive\",\"scope\":\"user\"}": "0.6.0"
+    "{\"source\":\"../../git/github.com/phakeandy/pi-session-archive\",\"scope\":\"user\"}": "0.6.0",
+    "{\"source\":\"git:github.com/phakeandy/pi-session-archive\",\"scope\":\"user\"}": "1.0.0"
   },
   "editorPaddingX": 1,
-  "extensions": ["-extensions/herdr-agent-state.ts"],
+  "extensions": [
+    "-extensions/herdr-agent-state.ts"
+  ],
   "treeFilterMode": "no-tools",
   "fullscreenWheelScrollLines": "auto",
   "tuiMode": "fullscreen"

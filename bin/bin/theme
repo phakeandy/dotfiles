@@ -59,9 +59,11 @@ if tmux has-session >/dev/null 2>&1; then
 fi
 
 # Sockets look like $XDG_RUNTIME_DIR/nvim.<pid>.<n>; --server wants the path.
+# 有些 nvim --embed 客户端（长期挂着的 GUI/插件宿主）不处理 remote-expr，直接
+# 连上去会永远等下去，所以每个 socket 只等 2 秒。
 for sock in "${XDG_RUNTIME_DIR:-/tmp}"/nvim.*; do
     [ -S "$sock" ] || continue
-    nvim --server "$sock" \
+    timeout 2 nvim --server "$sock" \
         --remote-expr 'luaeval("require(\"config.theme\").apply()")' >/dev/null 2>&1 || true
 done
 

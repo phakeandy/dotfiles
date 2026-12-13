@@ -115,12 +115,19 @@ fi
 
 if command -v fzf >/dev/null 2>&1; then
     eval "$(fzf --zsh)"
+    # Gruvbox（跟 neovim 的 gruvbox-baby / tmux 的 gruvbox 对齐）
+    FZF_THEME="--color=bg+:#3c3836,bg:#282828,spinner:#fabd2f,hl:#fb4934 \
+               --color=fg:#ebdbb2,header:#fb4934,info:#83a598,pointer:#fabd2f \
+               --color=marker:#b8bb26,fg+:#ebdbb2,prompt:#8ec07c,hl+:#fb4934 \
+               --color=selected-bg:#504945 \
+               --color=border:#665c54,label:#ebdbb2"
+    # Catppuccin Mocha，想换回去把新加的四行注释掉、解开下面这几行
     # https://github.com/catppuccin/fzf/blob/main/themes/catppuccin-fzf-mocha.sh
-    FZF_THEME="--color=bg+:#313244,bg:#1E1E2E,spinner:#F5E0DC,hl:#F38BA8 \
-               --color=fg:#CDD6F4,header:#F38BA8,info:#CBA6F7,pointer:#F5E0DC \
-               --color=marker:#B4BEFE,fg+:#CDD6F4,prompt:#CBA6F7,hl+:#F38BA8 \
-               --color=selected-bg:#45475A \
-               --color=border:#6C7086,label:#CDD6F4"
+    # FZF_THEME="--color=bg+:#313244,bg:#1E1E2E,spinner:#F5E0DC,hl:#F38BA8 \
+    #            --color=fg:#CDD6F4,header:#F38BA8,info:#CBA6F7,pointer:#F5E0DC \
+    #            --color=marker:#B4BEFE,fg+:#CDD6F4,prompt:#CBA6F7,hl+:#F38BA8 \
+    #            --color=selected-bg:#45475A \
+    #            --color=border:#6C7086,label:#CDD6F4"
     export FZF_DEFAULT_OPTS="--height 70% --layout=reverse $FZF_THEME \
 
                              --preview='cat {}' --preview-window hidden \

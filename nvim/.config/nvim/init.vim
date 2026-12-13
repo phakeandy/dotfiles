@@ -214,4 +214,7 @@ endfunction
 
 vnoremap <silent> <leader>tt :call <SID>Translate()<CR>
 
-colorscheme habamax
+" 主题在 lua/plugins/colorscheme.lua 里设成 gruvbox-baby；这里再设一次会在启动
+" 末尾把颜色覆盖掉，而且 quiet 这个名字并不存在（E185），所以注释掉。
+" colorscheme quiet
+" colorscheme habamax
