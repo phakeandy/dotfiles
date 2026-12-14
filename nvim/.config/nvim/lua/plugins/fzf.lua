@@ -7,6 +7,7 @@ return {
     { '<leader>s', '<cmd>FzfLua builtin<cr>', desc = 'Fzf builtin' },
     -- { '<leader>sf', '<cmd>FzfLua git_files<cr>', desc = 'Fzf builtin' },
     { '<leader>,', '<cmd>FzfLua buffers<cr>', desc = 'Fzf Oldfiles' },
+    { '<f1>', '<cmd>FzfLua helptags<cr>', desc = 'Fzf Oldfiles' },
     { '<C-e>', '<cmd>FzfLua buffers<cr>', desc = 'Fzf buffers' },
     { '<leader>z', '<cmd>FzfLua resume<cr>', desc = 'Fzf resume' },
     { '<leader>,', '<cmd>History<cr>', desc = 'Fzf history' },
@@ -43,11 +44,13 @@ return {
       local picker = fzf[name]
       if type(picker) == 'function' then
         local function with_resume(opts)
-          if opts and opts.resume == false then
-            return opts
-          end
+          if opts and opts.resume == false then return opts end
           local key = resume_key(name, opts)
-          return vim.tbl_extend('force', { resume = true, __resume_key = key }, opts or {})
+          return vim.tbl_extend(
+            'force',
+            { resume = true, __resume_key = key },
+            opts or {}
+          )
         end
         fzf[name] = function(o)
           if type(o) == 'function' then

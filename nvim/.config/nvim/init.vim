@@ -86,7 +86,9 @@ inoremap <Right> <C-G>U<Right>
 inoremap <Up>    <C-G>U<Up>
 inoremap <Down>  <C-G>U<Down>
 
+nnoremap enter <cmd>t.<cr>
 " Select mode: -- (insert) SELECT --
+"inoremap <C-m> <c-g>u<cmd>t.<cr><c-g>u
 set keymodel+=startsel
 set selectmode+=key
 
@@ -203,16 +205,16 @@ lua require('config.mcursor')
 " il/al 链接、im/am 最内层行内对象。实现见 lua/config/mdtextobj.lua。
 lua require('config.mdtextobj')
 
-function! s:Translate() range
-  let l:tmp = tempname()
-  call writefile(getline(a:firstline, a:lastline), l:tmp)
-  " 40 -> 1 chinese char == 2 english char
-  " execute 'vert terminal ++cols=40 trans -f ' . l:tmp
-  execute 'terminal trans -f ' . l:tmp
-  setlocal nonumber norelativenumber
-endfunction
-
-vnoremap <silent> <leader>tt :call <SID>Translate()<CR>
+"function! s:Translate() range
+"  let l:tmp = tempname()
+"  call writefile(getline(a:firstline, a:lastline), l:tmp)
+"  " 40 -> 1 chinese char == 2 english char
+"  " execute 'vert terminal ++cols=40 trans -f ' . l:tmp
+"  execute 'terminal trans -f ' . l:tmp
+"  setlocal nonumber norelativenumber
+"endfunction
+"
+"vnoremap <silent> <leader>tt :call <SID>Translate()<CR>
 
 " 主题在 lua/plugins/colorscheme.lua 里设成 gruvbox-baby；这里再设一次会在启动
 " 末尾把颜色覆盖掉，而且 quiet 这个名字并不存在（E185），所以注释掉。

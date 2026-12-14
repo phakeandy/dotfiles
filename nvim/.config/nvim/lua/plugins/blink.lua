@@ -38,8 +38,24 @@ return {
           ['<C-space>'] = { 'show', 'show_documentation', 'hide_documentation' },
           ['<C-b>'] = { 'scroll_documentation_up', 'fallback' },
           ['<C-f>'] = { 'scroll_documentation_down', 'fallback' },
+          -- cmdline 预设里 <Tab> = { 'show_and_insert_or_accept_single', 'select_next' }。
+          -- 菜单被 auto_show 打开后，第一个命令里的 cmp.show() 立即 return false，
+          -- 于是 Tab 落到 select_next：高亮跳到第二个候选，还被插进了命令行。
+          -- 菜单本来就开着，Tab 直接接受当前高亮的（默认就是第一个）就够了。
+          ['<Tab>'] = { 'accept', 'fallback' },
+          ['<S-Tab>'] = { 'select_prev', 'fallback' },
+          -- cmdline 预设只映射了 <C-n>/<C-p>/<Left>/<Right>，没有 <Up>/<Down>，
+          -- 所以菜单里按上下键完全没反应。补上；菜单没开时 fallback 回命令行历史。
+          ['<Up>'] = { 'select_prev', 'fallback' },
+          ['<Down>'] = { 'select_next', 'fallback' },
         },
-        completion = { menu = { auto_show = true } },
+        completion = {
+          menu = { auto_show = true },
+          -- 关键：cmdline 有自己独立的一套 completion 默认值，不继承顶层
+          -- completion.list.selection（上面设的 auto_insert = false 管不到这里）。
+          -- cmdline 默认 auto_insert = true，所以 select_next 一选就把候选写进命令行。
+          list = { selection = { preselect = true, auto_insert = false } },
+        },
       },
       completion = {
         -- Show inline ghost text as you type, just like VS Code IntelliSense
