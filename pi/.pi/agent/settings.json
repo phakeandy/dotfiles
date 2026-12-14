@@ -7,7 +7,6 @@
     "npm:pi-context-view",
     "git:github.com/phakeandy/pi-job",
     "git:github.com/ferologics/pi-notify",
-    // "../../workspace/personal__ptmux",
     "git:github.com/ferologics/pi-notify",
     "git:github.com/phakeandy/pi-session-archive"
   ],
