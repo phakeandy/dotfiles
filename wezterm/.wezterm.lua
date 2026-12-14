@@ -9,7 +9,6 @@ local is_linux = not is_windows and not is_macos
 
 -- Appearance
 config.color_scheme = "GruvboxDark"
--- config.color_scheme = "Tango"
 -- config.color_scheme = "Catppuccin Mocha"
 config.window_decorations = "TITLE | RESIZE"
 config.adjust_window_size_when_changing_font_size = false

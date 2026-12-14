@@ -4,11 +4,6 @@
 -- ~/.config/theme/flavour and lua/config/theme.lua applies it, so tmux, neovim
 -- and the shell all follow the same name.
 return {
-  -- {
-  --   'rohan-pckg/tango-themes',
-  --   lazy = false, -- colorschemes must be available at startup
-  --   priority = 1000, -- load before every other plugin
-  -- },
   {
     'luisiacc/gruvbox-baby',
     lazy = false,
