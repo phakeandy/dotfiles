@@ -45,6 +45,14 @@ The terminal emulator is not touched; ghostty already switches itself with
 `theme = light:Catppuccin Latte,dark:Catppuccin Mocha`, and the script's names
 are chosen to match that pair.
 
+The status line's leftmost right-hand segment is `@app_title`: the title the
+program in the pane asked the terminal for (OSC 0/2), which tmux keeps in
+`pane_title` and otherwise never shows, because `set-titles` sends the window
+name outward. `@app_title` itself is defined in `tmux.conf` (one dim, 40-cell
+run before the hostname, hidden while a shell owns the pane); each palette only
+splices it in with its dim colour and `#{E:...}`, so a new flavour needs
+the same one-line `status-right` prefix.
+
 `fancy.conf.sh` is an alternative plugin-based config (tpm + catppuccin/tmux).
 tmux does not read it; it is a reference copy, and both the plugin's status
 formats and its `set -g status-left ""` would fight the palettes above, so do

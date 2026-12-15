@@ -34,8 +34,27 @@ vnoremap <silent> Y :call CopyVisualRangeToClipboard()<CR>
 nnoremap <silent> yp :let @+ = expand("%:p:~")<cr>
 nnoremap <silent> yP :let @+ = expand("%:p:~") . ":" . line(".")<cr>
 
-set number relativenumber
+"set number relativenumber
+set number
 set clipboard=unnamedplus
+" 跨会话 undo：dd 完就算关掉 nvim，u 也能把内容拿回来。剪贴板当唯一保险不够用
+" （WSLg→Windows 那条路不进 Win+V 历史，见下面 OSC52 那段）。
+" 和 vim 保持一致：undodir=. 让 undo 文件生成在被编辑文件旁边（.foo.txt.un~），
+" vim 和 nvim 读写的是同一个文件；要清就 find . -name '*.un~' -delete。
+" 注意 nvim 默认把它藏到 ~/.local/state/nvim/undo，所以 undodir=. 不能省。
+set undofile undodir=.
+" 只读目录里 undodir=. 存不下来 undo 文件，每次 :w 会多一条 E828；
+" 那种地方本来也做不了跨会话 undo，按 buffer 关掉就行。
+lua << EOF
+vim.api.nvim_create_autocmd('BufReadPost', {
+  callback = function(args)
+    local dir = vim.fn.fnamemodify(args.file, ':h')
+    if dir ~= '' and vim.fn.filewritable(dir) ~= 2 then
+      vim.bo[args.buf].undofile = false
+    end
+  end,
+})
+EOF
 set breakindent
 set formatoptions+=Mm " include the chinese charactor
 set grepprg=rg\ --vimgrep\ --no-heading
@@ -53,6 +72,31 @@ local has_native = (vim.env.TMUX and vim.fn.executable('tmux') == 1)
 if vim.fn.has('wsl') == 1 and not has_native and vim.fn.executable('win32yank.exe') == 1 then
   vim.g.clipboard = 'win32yank'
 end
+
+-- OSC52 广播：dd/yy/c 的内容除了进 wl-copy，再给终端发一份，路径是
+-- nvim -> tmux(set-clipboard on) -> WezTerm -> Windows 剪贴板。
+-- 这是唯一会落进 Win+V 剪贴板历史的路径：WSLg 的剪贴板走 RDP 通道桥过去，
+-- 能粘贴但永不进历史（microsoft/wslg#401、#1245，两个都还开着）。
+-- 粘贴仍然靠上面的 wl-copy/wl-paste：WezTerm 只实现了 OSC52 写，读（查询）
+-- 需要 opt-in 才有（wezterm#2050），真去查会先卡 1s 再等 9s。
+local osc52_copy = require('vim.ui.clipboard.osc52').copy('+')
+local osc52_max = 100 * 1024
+vim.api.nvim_create_autocmd('TextYankPost', {
+  callback = function()
+    local reg = vim.v.event.regname
+    -- 只广播真的进无名寄存器/剪贴板寄存器的操作；"_dd、"add 这种不进剪贴板的不广播。
+    if reg ~= '' and reg ~= '+' and reg ~= '*' then
+      return
+    end
+    local lines = vim.v.event.regcontents
+    if #table.concat(lines, '\n') > osc52_max then
+      vim.notify('clipboard: 超过 100 KiB，只写 wl-copy 未广播 OSC52', vim.log.levels.WARN)
+      return
+    end
+    -- headless / --embed 没有 UI，nvim_ui_send 会报错，静默跳过。
+    pcall(osc52_copy, lines)
+  end,
+})
 EOF
 set ignorecase
 set foldmethod=indent foldlevel=99
@@ -86,7 +130,7 @@ inoremap <Right> <C-G>U<Right>
 inoremap <Up>    <C-G>U<Up>
 inoremap <Down>  <C-G>U<Down>
 
-nnoremap enter <cmd>t.<cr>
+nnoremap <enter> <cmd>t.<cr>
 " Select mode: -- (insert) SELECT --
 "inoremap <C-m> <c-g>u<cmd>t.<cr><c-g>u
 set keymodel+=startsel

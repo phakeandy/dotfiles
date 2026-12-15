@@ -17,11 +17,11 @@ return {
   priority = 1000,
   lazy = false,
   keys = {
-    {
-      '<leader>e',
-      explorer({ preset = 'default' }),
-      desc = 'Explorer (float)',
-    },
+    -- {
+    --   '<leader>e',
+    --   explorer({ preset = 'default' }),
+    --   desc = 'Explorer (float)',
+    -- },
     {
       '<C-M-b>',
       explorer({ preset = 'sidebar', layout = { position = 'right' } }),

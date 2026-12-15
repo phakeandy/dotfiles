@@ -14,6 +14,8 @@ AGENTS.md
 *.swp
 *.swo
 *.swn
+# vim/nvim undofile（set undofile，默认生成在文件旁边）
+*.un~
 
 # ctags
 tags
