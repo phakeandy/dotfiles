@@ -13,3 +13,6 @@ dsh/**/node_modules/
 dsh/**/.plugin-manager/
 dsh/**/*.log
 dsh/**/cordis.yml
+
+# yazi 的插件应该通过 git 安装才对
+yazi/.config/yazi/flavors
