@@ -11,5 +11,6 @@
   "tui.editor.historyPrevious": "ctrl+p",
   "tui.editor.undo": ["ctrl+-", "ctrl+shift+-", "ctrl+shift+_"],
   "app.model.cycleForward": [],
-  "app.model.select": []
+  "app.model.select": [],
+  "app.clipboard.pasteImage": ["ctrl+v", "alt+v"]
 }
