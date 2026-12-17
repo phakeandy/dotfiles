@@ -25,11 +25,11 @@ return {
     })
   end,
   opts = {
-    open_for_directories = false,
+    -- open_for_directories = false,
+    -- full screen
     floating_window_scaling_factor = 1,
     yazi_floating_window_border = 'none',
-    yazi_floating_window_zindex = 200,
-    keymaps = { show_help = '<f1>' },
+    -- yazi_floating_window_zindex = 200,
     integrations = {
       grep_in_directory = 'fzf-lua',
       grep_in_selected_files = 'fzf-lua',
