@@ -4,7 +4,8 @@
 # ~/.config/yazi/flavors/gruvbox-dark.yazi/，清单记在 package.toml（rev 已锁）。
 # flavors/ 不入库——和 nvim 的 lazy-lock.json 一个套路：新机器上跑一次 `ya pkg install` 复原。
 [flavor]
-dark = "gruvbox-dark"
+dark  = "gruvbox-dark"
+light = "gruvbox-dark"
 
 # 关掉窗格之间的竖线。yazi 没有"不要边框"的开关，边框列一直占 1 列，
 # 把 border_symbol 换成一个空格就只剩留白、不画线了。

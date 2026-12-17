@@ -15,3 +15,5 @@ dsh/**/*.log
 dsh/**/cordis.yml
 
 yazi/.config/yazi/flavors
+# 与 flavors 同理：插件本体由 `ya pkg add/install` 装，清单在 package.toml。
+yazi/.config/yazi/plugins
